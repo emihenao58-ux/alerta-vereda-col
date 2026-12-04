@@ -20,9 +20,11 @@ const MAX_FOTOGRAMA_ESPERA_MS = 2500;
 export function DescargaReportePdf({
   reporte,
   accionCompartir,
+  compacto = false,
 }: {
   reporte: DatosReportePdf;
   accionCompartir?: ReactNode;
+  compacto?: boolean;
 }) {
   const [generando, setGenerando] = useState(false);
   const [mensaje, setMensaje] = useState("");
@@ -84,20 +86,26 @@ export function DescargaReportePdf({
   }
 
   return (
-    <section className="reporte-pdf-actions" aria-labelledby="reporte-pdf-actions-title">
-      <div className="reporte-pdf-actions-copy">
-        <span className="reporte-pdf-actions-icon" aria-hidden="true">
-          <FileText size={19} />
-        </span>
-        <div>
-          <h2 id="reporte-pdf-actions-title">Descargar reporte en PDF</h2>
-          <p>
-            Genera una copia individual de la información disponible. La portada muestra hasta tres
-            fotografías en miniatura y cada foto disponible tiene su página ampliada. Si hay video,
-            se incluye una vista previa fija cuando puede extraerse.
-          </p>
+    <section
+      className={`reporte-pdf-actions${compacto ? " reporte-pdf-actions--compact" : ""}`}
+      aria-label={compacto ? "Acciones del reporte" : undefined}
+      aria-labelledby={compacto ? undefined : "reporte-pdf-actions-title"}
+    >
+      {!compacto && (
+        <div className="reporte-pdf-actions-copy">
+          <span className="reporte-pdf-actions-icon" aria-hidden="true">
+            <FileText size={19} />
+          </span>
+          <div>
+            <h2 id="reporte-pdf-actions-title">Descargar reporte en PDF</h2>
+            <p>
+              Genera una copia individual de la información disponible. La portada muestra hasta
+              tres fotografías en miniatura y cada foto disponible tiene su página ampliada. Si hay
+              video, se incluye una vista previa fija cuando puede extraerse.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
       <div className="reporte-pdf-actions-buttons">
         {accionCompartir}
         <button

@@ -1,5 +1,4 @@
-// `*_nivel_check` de la base de datos usa urgent/atencion/normal.
-// La etiqueta visual conserva "Precaución" para el nivel atencion.
+// Compatibilidad temporal con `*_nivel_check` y contratos administrativos existentes.
 export type Severidad = "urgente" | "atencion" | "normal";
 
 export type TipoServicio = "agua" | "energia" | "senal" | "internet" | "luz" | "otro";
@@ -14,25 +13,11 @@ export const LABEL_RESULTADO_CIERRE: Record<ResultadoCierre, string> = {
   retirado: "Retirado",
 };
 
-export const COLOR_SEVERIDAD: Record<Severidad, string> = {
-  urgente: "#C23B2E",
-  atencion: "#DB7B33",
-  normal: "#3C8A5B",
-};
-
 export const LABEL_SEVERIDAD: Record<Severidad, string> = {
   urgente: "Urgente",
   atencion: "Precaución",
   normal: "Normal",
 };
-
-const NIVELES_VALIDOS: readonly Severidad[] = ["urgente", "atencion", "normal"];
-
-export function severidadDeNivel(nivel: string | null | undefined): Severidad {
-  return (NIVELES_VALIDOS as readonly string[]).includes(nivel ?? "")
-    ? (nivel as Severidad)
-    : "atencion";
-}
 
 /** Texto visual del estado operacional de una publicación. */
 export function ETIQUETA_ESTADO(

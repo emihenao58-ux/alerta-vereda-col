@@ -26,7 +26,6 @@ import {
   esEmergenciaEnRevision,
   estadoPublicoDe,
   normalizarTablaPublicacion,
-  severidadPublicaDe,
   consultarReportePublicoPorId,
 } from "@/lib/reportes-publicos";
 import { estadoGeneralServicioDe } from "@/lib/servicios-publicos";
@@ -250,7 +249,6 @@ function ReporteDetalle() {
   const fecha = publicacion.fecha_evento ?? publicacion.created_at;
   const fotoUrl = URL_FOTO(publicacion.foto_url);
   const emergenciaSinVerificar = esEmergenciaEnRevision(publicacion);
-  const severidad = severidadPublicaDe(publicacion);
   const ubicacion = publicacion.vereda_nombre ?? publicacion.lugar;
 
   return (
@@ -262,7 +260,6 @@ function ReporteDetalle() {
         fecha={fecha}
         fotoUrl={fotoUrl}
         emergenciaSinVerificar={emergenciaSinVerificar}
-        severidad={severidad}
         ubicacion={ubicacion}
         procedenciaAviso={null}
         navegacion={<EnlaceRetorno origen={origen} contexto={contexto} />}

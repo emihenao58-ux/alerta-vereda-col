@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 720" role="img" aria-label="Imagen sintética vertical de una ladera rural" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky3" x2="0" y2="1"><stop stop-color="#8bc0d6"/><stop offset="1" stop-color="#f1dfb7"/></linearGradient>
+    <linearGradient id="slope3" x2="0" y2="1"><stop stop-color="#749961"/><stop offset="1" stop-color="#284a35"/></linearGradient>
+  </defs>
+  <rect width="480" height="720" fill="url(#sky3)"/>
+  <circle cx="365" cy="104" r="38" fill="#f1c967"/>
+  <path d="M0 300 Q110 195 215 270T480 245V720H0Z" fill="#8aab70"/>
+  <path d="M0 425 Q155 310 270 390T480 350V720H0Z" fill="url(#slope3)"/>
+  <path d="M180 720 Q205 560 235 470 Q255 400 295 340 Q288 448 276 495 Q248 615 274 720Z" fill="#a9916a"/>
+  <g fill="#31583c"><path d="M60 425l33-90 34 90z"/><rect x="89" y="420" width="10" height="55"/><path d="M356 392l29-78 30 78z"/><rect x="381" y="389" width="9" height="48"/></g>
+  <rect y="676" width="480" height="44" fill="#183827" opacity=".38"/>
+  <text x="18" y="704" fill="#fff" font-family="sans-serif" font-size="15" font-weight="700">SINTÉTICA · PRUEBA RETRATO</text>
+</svg>

@@ -15,8 +15,6 @@ import {
   fechaHoraPublica,
   ilustracionPublicaDe,
   coordenadasPublicasDe,
-  severidadPublicaDe,
-  ETIQUETAS_SEVERIDAD_PUBLICA,
   type EstadoPublico,
 } from "@/lib/reportes-publicos";
 import type { MiVeredaPublicacion } from "@/lib/mi-vereda-cartelera";
@@ -57,7 +55,6 @@ export function TarjetaReportePublica({
 
   const fotoUrl = URL_FOTO(publicacion.foto_url);
   const fecha = publicacion.fecha_evento ?? publicacion.created_at;
-  const severidad = severidadPublicaDe(publicacion);
   const emergenciaSinVerificar = esEmergenciaEnRevision(publicacion);
   const categoria = etiquetaCategoria(publicacion.categoria);
   const cardClassName = [
@@ -165,12 +162,6 @@ export function TarjetaReportePublica({
         )}
 
         <div className="reporte-card-publico-footer">
-          {severidad && (
-            <span className={`reporte-severidad-chip reporte-severidad-${severidad}`}>
-              <span aria-hidden="true" className="reporte-severidad-dot" />
-              {ETIQUETAS_SEVERIDAD_PUBLICA[severidad]}
-            </span>
-          )}
           <span className="reporte-card-publico-evidence-summary">
             {fotoUrl ? (
               <>
