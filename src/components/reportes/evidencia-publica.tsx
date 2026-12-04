@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type Ref,
+} from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Check, Eye, X } from "lucide-react";
 
@@ -19,6 +28,8 @@ type FotoEvidenciaPublicaProps = {
   emergenciaSinVerificar?: boolean;
   mostrarMarcaEnVisor?: boolean;
   compacta?: boolean;
+  onImageError?: () => void;
+  onImageLoad?: (naturalWidth: number, naturalHeight: number) => void;
 };
 
 export function FotoEvidenciaPublica({
@@ -28,23 +39,55 @@ export function FotoEvidenciaPublica({
   emergenciaSinVerificar = false,
   mostrarMarcaEnVisor = true,
   compacta = false,
+  onImageError,
+  onImageLoad,
 }: FotoEvidenciaPublicaProps) {
   const [mostrarAdvertencia, setMostrarAdvertencia] = useState(false);
   const [visorAbierto, setVisorAbierto] = useState(false);
   const [revelada, setRevelada] = useState(!emergenciaSinVerificar);
+  const warningDialogRef = useRef<HTMLElement>(null);
+  const warningCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const warningTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const restoreWarningFocus = useRef(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const focoAntesDeVisor = useRef<HTMLElement | null>(null);
   const dialogTitleId = useId();
+  const dialogDescriptionId = useId();
   const viewerTitleId = useId();
 
   useEffect(() => {
-    if (!mostrarAdvertencia) return;
+    setRevelada(!emergenciaSinVerificar);
+  }, [emergenciaSinVerificar]);
+
+  const cerrarAdvertencia = useCallback((restaurarFoco = true) => {
+    restoreWarningFocus.current = restaurarFoco;
+    setMostrarAdvertencia(false);
+  }, []);
+
+  useEffect(() => {
+    if (!mostrarAdvertencia) {
+      if (restoreWarningFocus.current) {
+        restoreWarningFocus.current = false;
+        const trigger = warningTriggerRef.current;
+        warningTriggerRef.current = null;
+        if (trigger?.isConnected) trigger.focus();
+      }
+      return;
+    }
+
+    const focusFrame = window.requestAnimationFrame(() => warningCloseButtonRef.current?.focus());
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMostrarAdvertencia(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cerrarAdvertencia();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mostrarAdvertencia]);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mostrarAdvertencia, cerrarAdvertencia]);
 
   useEffect(() => {
     if (!visorAbierto) return;
@@ -71,19 +114,59 @@ export function FotoEvidenciaPublica({
   const puedeRevelar = Boolean(src);
   const puedeAbrirVisor = Boolean(src) && (!emergenciaSinVerificar || revelada);
 
-  const abrirVisor = () => {
+  const abrirVisor = (elementoRestaurarFoco?: HTMLElement) => {
     if (!src) return;
     focoAntesDeVisor.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      elementoRestaurarFoco ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     setVisorAbierto(true);
   };
 
-  const manejarClickFotografia = () => {
+  const manejarClickFotografia = (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (emergenciaSinVerificar && !revelada) {
+      warningTriggerRef.current = event.currentTarget;
+      restoreWarningFocus.current = false;
       setMostrarAdvertencia(true);
       return;
     }
-    abrirVisor();
+    abrirVisor(event.currentTarget);
+  };
+
+  const manejarTecladoAdvertencia = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      cerrarAdvertencia();
+      return;
+    }
+    if (event.key !== "Tab") return;
+
+    const dialog = warningDialogRef.current;
+    if (!dialog) return;
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter(
+      (element) =>
+        element.getAttribute("aria-hidden") !== "true" && element.getClientRects().length > 0,
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (!first || !last) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !dialog.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
   };
 
   const contenido = (
@@ -95,6 +178,10 @@ export function FotoEvidenciaPublica({
           className={`reporte-evidencia-photo ${protegida ? "reporte-evidencia-photo-blurred" : ""}`}
           loading={compacta ? "lazy" : "eager"}
           decoding="async"
+          onLoad={(event) =>
+            onImageLoad?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)
+          }
+          onError={onImageError}
         />
       ) : (
         <div className="reporte-evidencia-placeholder" role="img" aria-label="Evidencia protegida">
@@ -125,15 +212,20 @@ export function FotoEvidenciaPublica({
         createPortal(
           <div className="reporte-evidence-dialog-backdrop" role="presentation">
             <section
+              ref={warningDialogRef}
               className="reporte-evidence-dialog"
               role="dialog"
               aria-modal="true"
               aria-labelledby={dialogTitleId}
+              aria-describedby={dialogDescriptionId}
+              tabIndex={-1}
+              onKeyDown={manejarTecladoAdvertencia}
             >
               <button
+                ref={warningCloseButtonRef}
                 type="button"
                 className="reporte-evidence-dialog-close"
-                onClick={() => setMostrarAdvertencia(false)}
+                onClick={() => cerrarAdvertencia()}
                 aria-label="Cerrar advertencia"
               >
                 <X size={18} aria-hidden="true" />
@@ -143,7 +235,7 @@ export function FotoEvidenciaPublica({
               </div>
               <p className="reporte-evidence-dialog-kicker">Antes de ver la imagen</p>
               <h3 id={dialogTitleId}>Emergencia aún no verificada</h3>
-              <p>
+              <p id={dialogDescriptionId}>
                 La información todavía no ha sido verificada. La imagen podría contener contenido
                 sensible o impactante.
               </p>
@@ -159,8 +251,8 @@ export function FotoEvidenciaPublica({
                   onClick={() => {
                     if (!puedeRevelar) return;
                     setRevelada(true);
-                    setMostrarAdvertencia(false);
-                    abrirVisor();
+                    cerrarAdvertencia(false);
+                    abrirVisor(warningTriggerRef.current ?? undefined);
                   }}
                   disabled={!puedeRevelar}
                 >
@@ -169,7 +261,7 @@ export function FotoEvidenciaPublica({
                 <button
                   type="button"
                   className="reporte-evidence-dialog-secondary"
-                  onClick={() => setMostrarAdvertencia(false)}
+                  onClick={() => cerrarAdvertencia()}
                 >
                   Volver
                 </button>
@@ -283,32 +375,76 @@ type VideoEvidenciaPublicaProps = {
   src: string;
   contexto: ContextoEvidencia;
   poster?: string;
+  preload?: "none" | "metadata";
+  onError?: () => void;
+  onPlaybackChange?: (playing: boolean) => void;
+  currentTimeInicial?: number;
+  videoRef?: Ref<HTMLVideoElement>;
+  ocultarContexto?: boolean;
 };
 
 /**
  * Reproductor preparado para el contrato futuro de video. No se monta mientras
  * la cartelera no entregue una URL de video persistente.
  */
-export function VideoEvidenciaPublica({ src, contexto, poster }: VideoEvidenciaPublicaProps) {
+export function VideoEvidenciaPublica({
+  src,
+  contexto,
+  poster,
+  preload = "metadata",
+  onError,
+  onPlaybackChange,
+  currentTimeInicial = 0,
+  videoRef,
+  ocultarContexto = false,
+}: VideoEvidenciaPublicaProps) {
   const [duracion, setDuracion] = useState(0);
   const [tiempo, setTiempo] = useState(0);
   const [finalizado, setFinalizado] = useState(false);
-  const mostrarFranjaFinal = finalizado || (duracion > 2 && tiempo >= duracion - 2);
+  const mostrarFranjaFinal =
+    !ocultarContexto &&
+    (finalizado || (Number.isFinite(duracion) && duracion > 0 && tiempo >= duracion - 1));
 
   return (
     <div className="reporte-video-frame">
       <video
+        ref={videoRef}
         className="reporte-video-player"
         controls
-        preload="metadata"
+        controlsList="nofullscreen"
+        playsInline
+        preload={preload}
         poster={poster}
         src={src}
-        onLoadedMetadata={(event) => setDuracion(event.currentTarget.duration)}
+        onError={onError}
+        onLoadedMetadata={(event) => {
+          const realDuration = event.currentTarget.duration;
+          setDuracion(Number.isFinite(realDuration) ? realDuration : 0);
+          const initialTime = Number.isFinite(currentTimeInicial)
+            ? Math.min(Math.max(0, currentTimeInicial), Math.max(0, realDuration - 0.05))
+            : 0;
+          if (initialTime > 0) {
+            event.currentTarget.currentTime = initialTime;
+            setTiempo(initialTime);
+          }
+        }}
         onTimeUpdate={(event) => {
           setTiempo(event.currentTarget.currentTime);
           setFinalizado(false);
         }}
-        onEnded={() => setFinalizado(true)}
+        onSeeked={(event) => {
+          setTiempo(event.currentTarget.currentTime);
+          if (!event.currentTarget.ended) setFinalizado(false);
+        }}
+        onPlay={() => {
+          setFinalizado(false);
+          onPlaybackChange?.(true);
+        }}
+        onPause={() => onPlaybackChange?.(false)}
+        onEnded={() => {
+          setFinalizado(true);
+          onPlaybackChange?.(false);
+        }}
       />
       <div className="reporte-watermark-video-brand" aria-hidden="true">
         <img src="/images/branding/alertavereda-icono.png" alt="" />

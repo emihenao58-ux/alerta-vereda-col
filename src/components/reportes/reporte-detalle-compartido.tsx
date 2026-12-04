@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   CalendarDays,
+  CheckCircle2,
   Clock3,
+  CircleHelp,
   Hash,
   Image as ImageIcon,
   MapPin,
   Navigation,
   Share2,
-  Tag,
   TriangleAlert,
   UserRound,
   Video,
@@ -18,9 +19,16 @@ import {
   type ProcedenciaAvisoPublica,
 } from "@/components/reportes/etiqueta-procedencia-aviso";
 import { EstadoAdministrativoChip, EstadoPublicoChip } from "@/components/reportes/estado-publico";
-import { FotoEvidenciaPublica } from "@/components/reportes/evidencia-publica";
-import { InformacionPublicacion } from "@/components/reportes/metadatos-publicacion";
 import { DescargaReportePdf } from "@/components/reportes/descarga-reporte-pdf";
+import { GaleriaEvidencias, type EvidenciaDetalle } from "@/components/reportes/galeria-evidencias";
+import {
+  InformacionComplementaria,
+  type AtribucionReportantePresentacion,
+} from "@/components/reportes/informacion-complementaria";
+import {
+  SeguimientoReporte,
+  type DatosSeguimientoPresentacion,
+} from "@/components/reportes/seguimiento-reporte";
 import { ReportarEvidencePreview } from "@/components/reportar/reportar-evidence-preview";
 import { toast } from "sonner";
 import { etiquetaTipoAvisoDe } from "@/lib/avisos-publicos";
@@ -28,19 +36,28 @@ import {
   categoriaConfig,
   etiquetaMotivoSinEvidencia,
   subcategoriaPorId,
+  type ReporteSubcategoria,
 } from "@/lib/reportar/catalogo";
 import { etiquetaTipoLugar, territorioPorId } from "@/lib/reportar/mock-data";
-import { condicionOperativaServicioDe, etiquetaTipoServicioDe } from "@/lib/servicios-publicos";
+import { etiquetaTipoServicioDe } from "@/lib/servicios-publicos";
 import { etiquetaCondicionViaDe } from "@/lib/vias-publicas";
+import {
+  ANTECEDENTE_VIA_HISTORICO_PREVIEW,
+  AFECTACIONES_PREVIEW,
+  ESTADOS_VIA_PREVIEW,
+  ESTADOS_SERVICIO_PREVIEW,
+  type EstadoAfectacionesEspecialesPreview,
+  type AfectacionPreview,
+  type EstadoServicioPreview,
+  type EstadoViaPreview,
+} from "@/lib/reporte-presentacion-preview";
 import {
   ETIQUETAS_CATEGORIA_PUBLICA,
   ETIQUETAS_ESTADO_PUBLICO,
-  ETIQUETAS_SEVERIDAD_PUBLICA,
   coordenadasPublicasDe,
   fechaHoraPublica,
   ilustracionPublicaDe,
   type EstadoPublico,
-  type SeveridadPublica,
 } from "@/lib/reportes-publicos";
 import type { AdminReportDetail, AdminRejectedReportDetail } from "@/lib/admin-data";
 import type { MiVeredaCategoria, MiVeredaPublicacion } from "@/lib/mi-vereda-cartelera";
@@ -55,9 +72,19 @@ type ReporteDetallePublicoProps = {
   fecha: string;
   fotoUrl: string | null;
   emergenciaSinVerificar: boolean;
-  severidad: SeveridadPublica | null;
+  clasificacionPreview?: readonly string[];
+  estadoViaPreview?: EstadoViaPreview | null;
+  antecedenteViaHistoricoPreview?: boolean;
+  condicionServicioPreview?: EstadoServicioPreview | null;
+  afectacionesPreview?: readonly AfectacionPreview[];
+  estadoAfectacionesPreview?: EstadoAfectacionesEspecialesPreview | null;
   ubicacion: string | null;
   procedenciaAviso: ProcedenciaAvisoPublica | null;
+  evidenciasPresentacion?: readonly EvidenciaDetalle[];
+  informacionComplementaria?: {
+    reportadoPor?: AtribucionReportantePresentacion | null;
+  };
+  seguimiento?: DatosSeguimientoPresentacion;
   navegacion: ReactNode;
   acciones?: ReactNode;
 };
@@ -73,6 +100,7 @@ type ReporteDetalleAdminProps = {
   reporte: AdminRejectedReportDetail | AdminReportDetail;
   estado: string;
   fotoUrl: string | null;
+  antecedenteViaHistoricoPreview?: boolean;
   navegacion: ReactNode;
   acciones?: ReactNode;
 };
@@ -84,17 +112,19 @@ type ReporteDetalleEstructuraProps = {
   navegacion: ReactNode;
   titulo: string;
   tituloId?: string;
-  subtitulo: string;
-  insigniaCategoria: ReactNode;
+  subtitulo?: string;
+  clasificacion: ReactNode;
   insigniaEstado: ReactNode;
   aviso?: ReactNode;
   multimedia: ReactNode;
   notaMultimedia: string;
   hechos: ReactNode;
-  metadatos?: ReactNode;
+  informacionCategoria?: ReactNode;
   descripcion?: ReactNode;
   notaUbicacion?: ReactNode;
-  accionPdf: ReactNode;
+  seguimiento?: ReactNode;
+  informacionComplementaria?: ReactNode;
+  accionesFinales: ReactNode;
 };
 
 export function ReporteDetalleCompartido(props: ReporteDetalleCompartidoProps) {
@@ -108,52 +138,49 @@ function ReporteDetalleEstructura({
   titulo,
   tituloId,
   subtitulo,
-  insigniaCategoria,
+  clasificacion,
   insigniaEstado,
   aviso,
   multimedia,
   notaMultimedia,
   hechos,
-  metadatos,
+  informacionCategoria,
   descripcion,
   notaUbicacion,
-  accionPdf,
+  seguimiento,
+  informacionComplementaria,
+  accionesFinales,
 }: ReporteDetalleEstructuraProps) {
   return (
     <div className="report-detail-page">
       {navegacion}
 
-      <header className="report-detail-header">
-        <div className="report-detail-heading-line">
-          {insigniaCategoria}
-          {insigniaEstado}
-        </div>
-        <h1 id={tituloId}>{titulo}</h1>
-        <p className="report-detail-subtitle">{subtitulo}</p>
-      </header>
-
-      {aviso}
-
       <div className="report-detail-layout">
         <section className="report-detail-media-panel" aria-label="Evidencias del reporte">
           {multimedia}
-          <p className="report-detail-media-note">{notaMultimedia}</p>
+          {notaMultimedia && <p className="report-detail-media-note">{notaMultimedia}</p>}
         </section>
 
-        <section className="report-detail-info" aria-labelledby="report-detail-info-title">
-          <div className="report-detail-info-heading">
-            <p className="reportes-eyebrow">Información del reporte</p>
-            <h2 id="report-detail-info-title">Lo que sabemos</h2>
-          </div>
+        <section className="report-detail-info" aria-label="Información principal del reporte">
+          <header className="report-detail-header">
+            {clasificacion}
+            <h1 id={tituloId}>{titulo}</h1>
+            <div className="report-detail-current-state">{insigniaEstado}</div>
+            {subtitulo && <p className="report-detail-subtitle">{subtitulo}</p>}
+          </header>
 
+          {aviso}
           <dl className="report-detail-facts">{hechos}</dl>
 
-          {metadatos}
+          {informacionCategoria}
           {descripcion}
           {notaUbicacion}
         </section>
       </div>
-      {accionPdf}
+
+      {seguimiento}
+      {informacionComplementaria}
+      {accionesFinales && <div className="report-detail-actions">{accionesFinales}</div>}
     </div>
   );
 }
@@ -165,13 +192,47 @@ function DetallePublico(props: ReporteDetallePublicoProps) {
     fecha,
     fotoUrl,
     emergenciaSinVerificar,
-    severidad,
+    clasificacionPreview,
+    estadoViaPreview,
+    antecedenteViaHistoricoPreview,
+    condicionServicioPreview,
+    afectacionesPreview,
+    estadoAfectacionesPreview,
     ubicacion,
     procedenciaAviso,
+    evidenciasPresentacion,
+    informacionComplementaria,
+    seguimiento,
     navegacion,
     acciones,
   } = props;
   const coordenadas = coordenadasPublicasDe(publicacion);
+  const evidencias =
+    evidenciasPresentacion ??
+    (fotoUrl
+      ? [
+          {
+            id: "foto-publica",
+            tipo: "foto" as const,
+            src: fotoUrl,
+            alt: `Evidencia fotográfica de ${publicacion.titulo}`,
+          },
+        ]
+      : []);
+  const fechaTexto = formatearFechaDetalle(fecha);
+  const fechaEtiqueta = publicacion.fecha_evento ? "Fecha del evento" : "Fecha del reporte";
+  const ubicacionPrincipal = (publicacion.vereda_nombre ?? ubicacion ?? "").trim();
+  const referencia =
+    publicacion.lugar?.trim() && publicacion.lugar.trim() !== ubicacionPrincipal
+      ? publicacion.lugar.trim()
+      : null;
+  const datosSeguimiento = seguimiento ?? {
+    reportadoEn: publicacion.created_at,
+    revisadoEn: null,
+    verificadoEn: null,
+    cerradoEn: estado === "verificado_solucionado" ? publicacion.cerrado_en : null,
+    atencion: estado === "en_atencion" ? { periodo: "actual" as const } : null,
+  };
   const tipoPdf = publicacion.tipo?.trim()
     ? publicacion.categoria === "emergencia"
       ? (subcategoriaPorId("emergencia", publicacion.tipo)?.label ??
@@ -200,13 +261,60 @@ function DetallePublico(props: ReporteDetallePublicoProps) {
     <ReporteDetalleEstructura
       navegacion={navegacion}
       titulo={publicacion.titulo}
-      subtitulo="Consulta pública de una publicación de AlertaVereda. El identificador público corto se incorporará cuando esté disponible el contrato de Supabase."
-      insigniaCategoria={
-        <span className={`report-detail-category report-detail-category-${publicacion.categoria}`}>
-          {ETIQUETAS_CATEGORIA_PUBLICA[publicacion.categoria]}
-        </span>
+      tituloId="reporte-detalle-publico-title"
+      clasificacion={clasificacionPublica(
+        publicacion.categoria,
+        publicacion.tipo,
+        clasificacionPreview,
+      )}
+      insigniaEstado={
+        <div className="report-detail-state-badges">
+          <EstadoPublicoChip estado={estado} />
+          {publicacion.categoria === "via" &&
+            estadoViaPreview &&
+            (() => {
+              const condicion = ESTADOS_VIA_PREVIEW.find((item) => item.value === estadoViaPreview);
+              if (!condicion) return null;
+              const Icon = condicion.Icon;
+              return (
+                <span
+                  className="report-detail-via-condition"
+                  data-transitabilidad={estadoViaPreview}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  {condicion.value === "sin_confirmar" ? "Estado sin confirmar" : condicion.label}
+                </span>
+              );
+            })()}
+          {publicacion.categoria === "via" && antecedenteViaHistoricoPreview && (
+            <span
+              className="report-detail-via-history"
+              aria-label="Antecedente histórico: Afectada"
+            >
+              <ANTECEDENTE_VIA_HISTORICO_PREVIEW.Icon size={15} aria-hidden="true" />
+              {ANTECEDENTE_VIA_HISTORICO_PREVIEW.label}
+            </span>
+          )}
+          {publicacion.categoria === "servicio" &&
+            condicionServicioPreview &&
+            (() => {
+              const condicion = ESTADOS_SERVICIO_PREVIEW.find(
+                (item) => item.value === condicionServicioPreview,
+              );
+              if (!condicion) return null;
+              const Icon = condicion.Icon;
+              return (
+                <span
+                  className="report-detail-service-condition"
+                  data-condicion={condicionServicioPreview}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  {condicion.value === "sin_confirmar" ? "Estado sin confirmar" : condicion.label}
+                </span>
+              );
+            })()}
+        </div>
       }
-      insigniaEstado={<EstadoPublicoChip estado={estado} />}
       aviso={
         <>
           {publicacion.categoria === "aviso" && (
@@ -224,113 +332,103 @@ function DetallePublico(props: ReporteDetallePublicoProps) {
         </>
       }
       multimedia={
-        fotoUrl ? (
-          <FotoEvidenciaPublica
-            src={emergenciaSinVerificar ? null : fotoUrl}
-            alt={`Evidencia fotográfica de ${publicacion.titulo}`}
-            contexto={{
-              vereda: publicacion.vereda_nombre,
-              tomadaEn: publicacion.capturado_en ?? null,
-              publicadaEn: publicacion.created_at,
-              coordenadas: coordenadasPublicasDe(publicacion),
-            }}
-            emergenciaSinVerificar={emergenciaSinVerificar}
-          />
-        ) : (
-          <div className="report-detail-fallback-media">
-            <img src={ilustracionPublicaDe(publicacion)} alt="" />
-            <p>Ilustración representativa · este reporte no tiene evidencias adjuntas.</p>
-          </div>
-        )
+        <GaleriaEvidencias
+          evidencias={evidencias}
+          contexto={{
+            vereda: publicacion.vereda_nombre,
+            tomadaEn: publicacion.capturado_en ?? null,
+            publicadaEn: publicacion.created_at,
+            coordenadas,
+          }}
+          emergenciaSinVerificar={emergenciaSinVerificar}
+          contenidoSinEvidencia={
+            <div className="report-detail-fallback-media">
+              <img src={ilustracionPublicaDe(publicacion)} alt="" loading="lazy" />
+              <p>Ilustración representativa · este reporte no tiene evidencias adjuntas.</p>
+            </div>
+          }
+        />
       }
-      notaMultimedia={
-        fotoUrl
-          ? "Abre la fotografía para verla ampliada con una superposición contextual no destructiva."
-          : "Esta ilustración representa la categoría y no corresponde a una evidencia ciudadana."
-      }
+      notaMultimedia=""
       hechos={
         <>
           <div>
             <dt>
-              <MapPin size={16} aria-hidden="true" /> Vereda o lugar
+              <MapPin size={16} aria-hidden="true" /> Vereda
             </dt>
-            <dd>{ubicacion ?? "Ubicación no disponible"}</dd>
+            <dd>{ubicacion ?? "Vereda no disponible"}</dd>
           </div>
-          <div>
-            <dt>
-              <CalendarDays size={16} aria-hidden="true" /> Fecha y hora
-            </dt>
-            <dd>{fechaHoraPublica(fecha)}</dd>
-          </div>
-          {publicacion.lugar && publicacion.vereda_nombre && (
+          {fechaTexto && (
             <div>
               <dt>
-                <Navigation size={16} aria-hidden="true" /> Referencia
+                <CalendarDays size={16} aria-hidden="true" /> {fechaEtiqueta}
               </dt>
-              <dd>{publicacion.lugar}</dd>
-            </div>
-          )}
-          {publicacion.categoria === "via" && (
-            <div>
-              <dt>Condición de la vía</dt>
-              <dd>{etiquetaCondicionVia(publicacion)}</dd>
-            </div>
-          )}
-          {publicacion.categoria === "servicio" && (
-            <>
-              <div>
-                <dt>Tipo de servicio</dt>
-                <dd>{etiquetaTipoServicio(publicacion)}</dd>
-              </div>
-              <div>
-                <dt>Condición operativa</dt>
-                <dd>{condicionOperativaServicio(publicacion)}</dd>
-              </div>
-            </>
-          )}
-          {publicacion.categoria === "aviso" && (
-            <div>
-              <dt>Tipo de aviso</dt>
-              <dd>{etiquetaTipoAviso(publicacion)}</dd>
-            </div>
-          )}
-          {severidad && (
-            <div>
-              <dt>Severidad</dt>
-              <dd>
-                <span className={`reporte-severidad-chip reporte-severidad-${severidad}`}>
-                  <span aria-hidden="true" className="reporte-severidad-dot" />
-                  {ETIQUETAS_SEVERIDAD_PUBLICA[severidad]}
-                </span>
-              </dd>
+              <dd>{fechaTexto}</dd>
             </div>
           )}
         </>
       }
-      metadatos={
-        publicacion.categoria === "emergencia" ? (
-          <InformacionPublicacion publicadaEn={publicacion.created_at} />
-        ) : undefined
+      informacionCategoria={
+        publicacion.categoria === "emergencia" && afectacionesPreview !== undefined ? (
+          <section
+            className="report-detail-confirmed-impacts"
+            aria-labelledby="report-detail-confirmed-impacts-title"
+          >
+            <h2 id="report-detail-confirmed-impacts-title">
+              <TriangleAlert size={17} aria-hidden="true" />
+              Afectaciones
+            </h2>
+            {estadoAfectacionesPreview === "sin_afectaciones" ? (
+              <p className="report-detail-impact-state" data-affect-state="sin_afectaciones">
+                <CheckCircle2 size={18} aria-hidden="true" />
+                Sin afectaciones
+              </p>
+            ) : estadoAfectacionesPreview === "afectaciones_sin_confirmar" ? (
+              <p
+                className="report-detail-impact-state"
+                data-affect-state="afectaciones_sin_confirmar"
+              >
+                <CircleHelp size={18} aria-hidden="true" />
+                Afectaciones sin confirmar
+              </p>
+            ) : afectacionesPreview.length > 0 ? (
+              <ul>
+                {AFECTACIONES_PREVIEW.filter((item) =>
+                  afectacionesPreview.includes(item.value),
+                ).map((item) => {
+                  const Icon = item.Icon;
+                  return (
+                    <li key={item.value}>
+                      <Icon size={18} aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p>Sin información confirmada.</p>
+            )}
+          </section>
+        ) : null
       }
       descripcion={
         <div className="report-detail-description">
-          <h3>Descripción</h3>
+          <h2>Descripción</h2>
           <p>{publicacion.descripcion || "No hay una descripción adicional disponible."}</p>
         </div>
       }
-      notaUbicacion={
-        <div className="report-detail-location-note">
-          <Navigation size={18} aria-hidden="true" />
-          <p>
-            Las coordenadas solo se muestran cuando existe una fuente geográfica válida y una
-            autorización pública segura. No se han inventado coordenadas para este reporte.
-          </p>
-        </div>
+      seguimiento={<SeguimientoReporte estado={estado} datos={datosSeguimiento} />}
+      informacionComplementaria={
+        <InformacionComplementaria
+          referencia={referencia}
+          reportadoPor={informacionComplementaria?.reportadoPor ?? null}
+        />
       }
-      accionPdf={
+      accionesFinales={
         <>
           {acciones}
           <DescargaReportePdf
+            compacto
             reporte={datosPdf}
             accionCompartir={
               <button
@@ -358,6 +456,7 @@ function DetalleAdmin({
   reporte,
   estado,
   fotoUrl,
+  antecedenteViaHistoricoPreview,
   navegacion,
   acciones,
 }: ReporteDetalleAdminProps) {
@@ -379,19 +478,30 @@ function DetalleAdmin({
           ? "Detalle administrativo de un reporte rechazado."
           : "Detalle administrativo de un reporte enviado para revisión."
       }
-      insigniaCategoria={
+      clasificacion={
         <span className={`report-detail-category report-detail-category-${categoria ?? "otro"}`}>
           {etiquetaCategoria}
         </span>
       }
       insigniaEstado={
-        rechazado ? (
-          <EstadoAdministrativoChip estado="rechazado" />
-        ) : (
-          <span className="report-detail-admin-state" data-state={estado}>
-            {etiquetaEstadoAdmin(estado)}
-          </span>
-        )
+        <div className="report-detail-state-badges">
+          {rechazado ? (
+            <EstadoAdministrativoChip estado="rechazado" />
+          ) : (
+            <span className="report-detail-admin-state" data-state={estado}>
+              {etiquetaEstadoAdmin(estado)}
+            </span>
+          )}
+          {reporte.categoria === "via" && antecedenteViaHistoricoPreview && (
+            <span
+              className="report-detail-via-history"
+              aria-label="Antecedente histórico: Afectada"
+            >
+              <ANTECEDENTE_VIA_HISTORICO_PREVIEW.Icon size={15} aria-hidden="true" />
+              {ANTECEDENTE_VIA_HISTORICO_PREVIEW.label}
+            </span>
+          )}
+        </div>
       }
       aviso={
         <aside className="report-detail-unverified" role="note">
@@ -409,29 +519,35 @@ function DetalleAdmin({
         </aside>
       }
       multimedia={
-        fotoUrl ? (
-          <FotoEvidenciaPublica
-            src={fotoUrl}
-            alt={`Evidencia fotográfica del reporte rechazado: ${reporte.titulo}`}
-            contexto={{
-              vereda: reporte.vereda_nombre,
-              tomadaEn: null,
-              publicadaEn: reporte.created_at,
-              coordenadas: null,
-            }}
-            emergenciaSinVerificar={false}
-          />
-        ) : (
-          <div className="report-detail-fallback-media">
-            <ImageIcon size={42} strokeWidth={1.7} aria-hidden="true" />
-            <p>Este reporte no tiene evidencia fotográfica adjunta.</p>
-          </div>
-        )
+        <GaleriaEvidencias
+          evidencias={
+            fotoUrl
+              ? [
+                  {
+                    id: "foto-admin",
+                    tipo: "foto",
+                    src: fotoUrl,
+                    alt: `Evidencia fotográfica del reporte administrativo: ${reporte.titulo}`,
+                  },
+                ]
+              : []
+          }
+          contexto={{
+            vereda: reporte.vereda_nombre,
+            tomadaEn: null,
+            publicadaEn: reporte.created_at,
+            coordenadas: null,
+          }}
+          contenidoSinEvidencia={
+            <div className="report-detail-fallback-media">
+              <ImageIcon size={42} strokeWidth={1.7} aria-hidden="true" />
+              <p>Este reporte no tiene evidencia fotográfica adjunta.</p>
+            </div>
+          }
+        />
       }
       notaMultimedia={
-        fotoUrl
-          ? "Evidencia visible únicamente dentro del contexto administrativo protegido."
-          : "No se adjuntó una fotografía a este reporte."
+        fotoUrl ? "Evidencia visible únicamente dentro del contexto administrativo protegido." : ""
       }
       hechos={
         <>
@@ -445,34 +561,34 @@ function DetalleAdmin({
             <dt>
               <CalendarDays size={16} aria-hidden="true" /> Fecha del reporte
             </dt>
-            <dd>{fechaHoraPublica(reporte.created_at)}</dd>
+            <dd>{formatearFechaDetalle(reporte.created_at) ?? "Fecha no disponible"}</dd>
           </div>
           {reporte.revisado_en && (
             <div>
               <dt>
                 <Clock3 size={16} aria-hidden="true" /> Fecha de revisión
               </dt>
-              <dd>{fechaHoraPublica(reporte.revisado_en)}</dd>
+              <dd>{formatearFechaDetalle(reporte.revisado_en) ?? "Fecha no disponible"}</dd>
             </div>
           )}
         </>
       }
-      metadatos={
-        rechazado && motivoDisponible ? (
-          <section className="report-detail-publication-info" aria-label="Motivo del rechazo">
-            <div>
-              <p className="reportes-eyebrow">Decisión administrativa</p>
-              <h2>Motivo del rechazo</h2>
-            </div>
-            <p>{motivoDisponible}</p>
-          </section>
-        ) : undefined
-      }
       descripcion={
-        <div className="report-detail-description">
-          <h3>Descripción</h3>
-          <p>{reporte.descripcion || "No hay una descripción adicional disponible."}</p>
-        </div>
+        <>
+          {rechazado && motivoDisponible && (
+            <section className="report-detail-publication-info" aria-label="Motivo del rechazo">
+              <div>
+                <p className="reportes-eyebrow">Decisión administrativa</p>
+                <h2>Motivo del rechazo</h2>
+              </div>
+              <p>{motivoDisponible}</p>
+            </section>
+          )}
+          <div className="report-detail-description">
+            <h2>Descripción</h2>
+            <p>{reporte.descripcion || "No hay una descripción adicional disponible."}</p>
+          </div>
+        </>
       }
       notaUbicacion={
         <div className="report-detail-location-note">
@@ -480,9 +596,88 @@ function DetalleAdmin({
           <p>La ubicación se muestra desde el registro administrativo, sin inferir coordenadas.</p>
         </div>
       }
-      accionPdf={acciones ?? null}
+      accionesFinales={acciones ?? null}
     />
   );
+}
+
+function clasificacionPublica(
+  categoria: MiVeredaCategoria | null,
+  tipo?: string | null,
+  clasificacionPreview?: readonly string[],
+) {
+  if (!categoria) {
+    return (
+      <ul className="report-detail-classification" aria-label="Clasificación del reporte">
+        <li>Categoría no disponible</li>
+      </ul>
+    );
+  }
+
+  if (clasificacionPreview !== undefined) {
+    return (
+      <ul className="report-detail-classification" aria-label="Clasificación del reporte">
+        {clasificacionPreview.map((nivel, indice) => (
+          <li key={`${indice}-${nivel}`}>{nivel}</li>
+        ))}
+      </ul>
+    );
+  }
+
+  const valorCatalogo = categoria === "aviso" ? "otro" : categoria;
+  const categoriaCatalogo = categoriaConfig(valorCatalogo);
+  const ruta =
+    tipo && categoriaCatalogo ? rutaSubcategoria(categoriaCatalogo.subcategorias, tipo) : null;
+  const niveles = [ETIQUETAS_CATEGORIA_PUBLICA[categoria], ...(ruta ?? [])];
+
+  return (
+    <ul className="report-detail-classification" aria-label="Clasificación del reporte">
+      {niveles.map((nivel, indice) => (
+        <li key={`${indice}-${nivel}`}>{nivel}</li>
+      ))}
+    </ul>
+  );
+}
+
+function rutaSubcategoria(
+  opciones: readonly ReporteSubcategoria[],
+  id: string,
+  antecesores: readonly string[] = [],
+): string[] | null {
+  for (const opcion of opciones) {
+    const rutaActual = [...antecesores, opcion.label];
+    if (opcion.id === id) return rutaActual;
+    if (opcion.children) {
+      const rutaEncontrada = rutaSubcategoria(opcion.children, id, rutaActual);
+      if (rutaEncontrada) return rutaEncontrada;
+    }
+  }
+  return null;
+}
+
+function formatearFechaDetalle(valor: string | null | undefined) {
+  const limpio = valor?.trim();
+  if (!limpio) return null;
+  const partesFecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(limpio);
+  const fecha = new Date(partesFecha ? `${limpio}T12:00:00Z` : limpio);
+  if (Number.isNaN(fecha.getTime())) return null;
+
+  const opcionesFecha: Intl.DateTimeFormatOptions = {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "America/Bogota",
+  };
+  const fechaTexto = fecha.toLocaleDateString("es-CO", opcionesFecha);
+  const tieneHora = /(?:T|\s)\d{2}:\d{2}(?::\d{2})?/.test(limpio);
+  if (!tieneHora) return fechaTexto;
+
+  const horaTexto = fecha.toLocaleTimeString("es-CO", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/Bogota",
+  });
+  return `${fechaTexto} · ${horaTexto}`;
 }
 
 function etiquetaEstadoAdmin(estado: string) {
@@ -510,10 +705,6 @@ function etiquetaCondicionVia(publicacion: MiVeredaPublicacion) {
 
 function etiquetaTipoServicio(publicacion: MiVeredaPublicacion) {
   return etiquetaTipoServicioDe(publicacion.tipo);
-}
-
-function condicionOperativaServicio(publicacion: MiVeredaPublicacion) {
-  return condicionOperativaServicioDe(publicacion) ?? "No disponible";
 }
 
 function etiquetaTipoAviso(publicacion: MiVeredaPublicacion) {
@@ -565,11 +756,7 @@ function DetalleLocal({ reporte, onVolver }: ReporteDetalleLocalProps) {
       titulo={titulo}
       tituloId="reporte-detalle-local-title"
       subtitulo="Detalle de un reporte guardado localmente en este dispositivo."
-      insigniaCategoria={
-        <span className={`report-detail-category report-detail-category-${categoriaVisual}`}>
-          {categoria?.label ?? datos.categoria}
-        </span>
-      }
+      clasificacion={clasificacionPublica(categoriaVisual, datos.subcategoria)}
       insigniaEstado={
         <span className="mis-reportes-card-status" data-status={reporte.estado}>
           <Clock3 size={14} strokeWidth={2.2} aria-hidden="true" />
@@ -601,15 +788,23 @@ function DetalleLocal({ reporte, onVolver }: ReporteDetalleLocalProps) {
         <>
           <div>
             <dt>
-              <Hash size={16} aria-hidden="true" /> Identificador local
+              <MapPin size={16} aria-hidden="true" /> Vereda o lugar
             </dt>
-            <dd>{reporte.id}</dd>
+            <dd>
+              {[tipoLugar, territorio?.nombre ?? datos.territorioId].filter(Boolean).join(" · ")}
+            </dd>
           </div>
           <div>
             <dt>
               <CalendarDays size={16} aria-hidden="true" /> Fecha y hora
             </dt>
             <dd>{fecha}</dd>
+          </div>
+          <div>
+            <dt>
+              <Hash size={16} aria-hidden="true" /> Identificador local
+            </dt>
+            <dd>{reporte.id}</dd>
           </div>
           <div>
             <dt>
@@ -621,24 +816,6 @@ function DetalleLocal({ reporte, onVolver }: ReporteDetalleLocalProps) {
                 : "Comunitario"}
             </dd>
           </div>
-          <div>
-            <dt>
-              <MapPin size={16} aria-hidden="true" /> Vereda o lugar
-            </dt>
-            <dd>
-              {[tipoLugar, territorio?.nombre ?? datos.territorioId].filter(Boolean).join(" · ")}
-            </dd>
-          </div>
-          {subcategoria && (
-            <div>
-              <dt>
-                <Tag size={16} aria-hidden="true" /> Categoría y tipo
-              </dt>
-              <dd>
-                {categoria?.label ?? datos.categoria} · {subcategoria.label}
-              </dd>
-            </div>
-          )}
           {datos.nombre.trim() && (
             <div>
               <dt>
@@ -722,7 +899,7 @@ function DetalleLocal({ reporte, onVolver }: ReporteDetalleLocalProps) {
           </div>
         ) : undefined
       }
-      accionPdf={<DescargaReportePdf reporte={datosPdf} />}
+      accionesFinales={<DescargaReportePdf reporte={datosPdf} />}
     />
   );
 }

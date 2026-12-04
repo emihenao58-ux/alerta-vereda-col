@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -13,6 +13,18 @@ import {
 import { adminPreviewBridge, type AdminPreviewComment } from "@/lib/admin-preview-bridge";
 import { useAuth } from "@/hooks/use-auth";
 import {
+  ESTADOS_SERVICIO_CONTRATO_ACTUAL,
+  ESTADOS_SERVICIO_PREVIEW,
+  AFECTACIONES_PREVIEW,
+  ESTADOS_VIA_PREVIEW,
+  OPCIONES_ESPECIALES_AFECTACIONES_PREVIEW,
+  type AfectacionPreview,
+  type EstadoAfectacionesEspecialesPreview,
+  type EstadoServicioContratoActual,
+  type EstadoServicioPreview,
+  type EstadoViaPreview,
+} from "@/lib/reporte-presentacion-preview";
+import {
   LABEL_SEVERIDAD,
   LABEL_TIPO_SERVICIO,
   type ResultadoCierre,
@@ -23,7 +35,7 @@ import type { EstadoPublico } from "@/lib/reportes-publicos";
 import "@/components/admin/reporte-detalle-acciones.css";
 
 type EstadoEmergencia = "Activa" | "En observación";
-type EstadoServicio = "Normal" | "Intermitente" | "Interrumpido";
+type EstadoServicio = EstadoServicioContratoActual;
 
 async function invalidarVistasAdmin(queryClient: ReturnType<typeof useQueryClient>) {
   await Promise.all([
@@ -48,26 +60,70 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [motivo, setMotivo] = useState("");
+  const [rechazoAbierto, setRechazoAbierto] = useState(false);
   const [nivel, setNivel] = useState<Severidad>(nivelInicial(reporte.nivel));
-  const [estadoEmergencia, setEstadoEmergencia] = useState<EstadoEmergencia>("Activa");
-  const [estadoServicio, setEstadoServicio] = useState<EstadoServicio>("Normal");
-  const [tipoServicio, setTipoServicio] = useState<TipoServicio>("agua");
+  const [estadoViaPreview, setEstadoViaPreview] = useState<EstadoViaPreview | "">("");
+  const [afectacionesPreview, setAfectacionesPreview] = useState<AfectacionPreview[]>([]);
+  const [estadoAfectacionesPreview, setEstadoAfectacionesPreview] =
+    useState<EstadoAfectacionesEspecialesPreview | null>(null);
+  const [estadoEmergencia, setEstadoEmergencia] = useState<EstadoEmergencia | "">("");
+  const [estadoServicio, setEstadoServicio] = useState<EstadoServicio | "">("");
+  const [estadoServicioPreview, setEstadoServicioPreview] = useState<EstadoServicioPreview | "">(
+    "",
+  );
+  const [tipoServicio, setTipoServicio] = useState<TipoServicio | "">("");
+  const rechazoTriggerRef = useRef<HTMLButtonElement>(null);
+  const rechazoFormWasOpenRef = useRef(false);
+  const previewCategoriaRef = useRef(reporte.categoria);
+
+  useEffect(() => {
+    if (rechazoFormWasOpenRef.current && !rechazoAbierto) {
+      rechazoTriggerRef.current?.focus();
+    }
+    rechazoFormWasOpenRef.current = rechazoAbierto;
+  }, [rechazoAbierto]);
+
+  useEffect(() => {
+    if (previewCategoriaRef.current === reporte.categoria) return;
+    previewCategoriaRef.current = reporte.categoria;
+    setEstadoViaPreview("");
+    setAfectacionesPreview([]);
+    setEstadoAfectacionesPreview(null);
+    setEstadoEmergencia("");
+    setEstadoServicio("");
+    setEstadoServicioPreview("");
+    setTipoServicio("");
+  }, [reporte.categoria]);
 
   const verificar = useMutation({
     mutationFn: async () => {
       if (adminPreviewBridge.enabled) {
         const simulado = await adminPreviewBridge.verifyReport({
           id: reporte.id,
-          options: { nivel, estadoEmergencia, estadoServicio, tipoServicio },
+          options: {
+            categoria: reporte.categoria,
+            estadoVia: estadoViaPreview || null,
+            estadoServicio: estadoServicioPreview || null,
+            afectaciones: afectacionesPreview,
+            estadoAfectaciones: estadoAfectacionesPreview,
+          },
         });
         if (!simulado) throw new Error("El preview no pudo simular la verificación.");
         return "demo" as const;
       }
+      if (reporte.categoria === "emergencia" && !estadoEmergencia) {
+        throw new Error("Selecciona el estado requerido por el contrato administrativo actual.");
+      }
+      if (reporte.categoria === "servicio" && (!estadoServicio || !tipoServicio)) {
+        throw new Error(
+          "Selecciona explícitamente el estado y el tipo requeridos por el contrato actual.",
+        );
+      }
       await verificarReporteAdmin(reporte, {
         nivel,
-        estadoEmergencia,
-        estadoServicio,
-        tipoServicio,
+        estadoEmergencia: estadoEmergencia as EstadoEmergencia,
+        estadoServicio: estadoServicio as EstadoServicio,
+        tipoServicio: tipoServicio as TipoServicio,
       });
       return "real" as const;
     },
@@ -77,8 +133,10 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
           ? "DEMO · Reporte verificado solo en memoria; se restablecerá al recargar."
           : "Reporte verificado y publicado.",
       );
-      await invalidarVistasAdmin(queryClient);
-      await navigate({ to: "/admin/reportes" });
+      if (resultado === "real") {
+        await invalidarVistasAdmin(queryClient);
+        await navigate({ to: "/admin/reportes" });
+      }
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -108,7 +166,16 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
   if (!esSuperadmin || reporte.estado !== "pendiente") return null;
 
   const ocupado = verificar.isPending || rechazar.isPending;
+  const faltanDatosParaVerificar = adminPreviewBridge.enabled
+    ? (reporte.categoria === "via" && !estadoViaPreview) ||
+      (reporte.categoria === "servicio" && !estadoServicioPreview)
+    : (reporte.categoria === "emergencia" && !estadoEmergencia) ||
+      (reporte.categoria === "servicio" && (!estadoServicio || !tipoServicio));
   const confirmarVerificacion = () => {
+    if (faltanDatosParaVerificar) {
+      toast.error("Completa las selecciones explícitas antes de verificar.");
+      return;
+    }
     const mensaje = adminPreviewBridge.enabled
       ? "DEMO: esta simulación solo actualizará datos ficticios en memoria y se perderá al recargar. ¿Continuar?"
       : "¿Confirmas verificar y publicar este reporte?";
@@ -125,6 +192,14 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
       : "¿Confirmas rechazar este reporte con el motivo indicado?";
     if (window.confirm(mensaje)) rechazar.mutate(motivoLimpio);
   };
+  const abrirRechazo = () => {
+    setMotivo("");
+    setRechazoAbierto(true);
+  };
+  const cancelarRechazo = () => {
+    setMotivo("");
+    setRechazoAbierto(false);
+  };
 
   return (
     <section
@@ -139,93 +214,253 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
           RPC.
         </p>
       )}
-      {(reporte.categoria === "emergencia" || reporte.categoria === "via") && (
-        <label className="report-detail-admin-field">
-          <span>Nivel</span>
-          <select value={nivel} onChange={(event) => setNivel(event.target.value as Severidad)}>
-            {(Object.keys(LABEL_SEVERIDAD) as Severidad[]).map((opcion) => (
-              <option key={opcion} value={opcion}>
-                {LABEL_SEVERIDAD[opcion]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      {reporte.categoria === "emergencia" && (
-        <label className="report-detail-admin-field">
-          <span>Estado de la emergencia</span>
-          <select
-            value={estadoEmergencia}
-            onChange={(event) => setEstadoEmergencia(event.target.value as EstadoEmergencia)}
-          >
-            <option value="Activa">Activa</option>
-            <option value="En observación">En observación</option>
-          </select>
-        </label>
-      )}
-      {reporte.categoria === "servicio" && (
-        <div className="report-detail-admin-field-grid">
+      {!adminPreviewBridge.enabled && reporte.categoria === "via" && (
+        <>
           <label className="report-detail-admin-field">
-            <span>Tipo de servicio</span>
-            <select
-              value={tipoServicio}
-              onChange={(event) => setTipoServicio(event.target.value as TipoServicio)}
-            >
-              {(Object.keys(LABEL_TIPO_SERVICIO) as TipoServicio[]).map((opcion) => (
+            <span>Nivel</span>
+            <select value={nivel} onChange={(event) => setNivel(event.target.value as Severidad)}>
+              {(Object.keys(LABEL_SEVERIDAD) as Severidad[]).map((opcion) => (
                 <option key={opcion} value={opcion}>
-                  {LABEL_TIPO_SERVICIO[opcion]}
+                  {LABEL_SEVERIDAD[opcion]}
                 </option>
               ))}
             </select>
           </label>
+          <p className="report-detail-admin-help">
+            Control temporal basado en el nivel legado; no equivale a una condición de
+            transitabilidad confirmada y queda pendiente de sustitución.
+          </p>
+        </>
+      )}
+      {adminPreviewBridge.enabled && reporte.categoria === "via" && (
+        <fieldset className="report-detail-admin-field report-detail-admin-radio-group">
+          <legend>Condición de transitabilidad</legend>
+          <p className="report-detail-admin-choice-note">
+            Elige una opción para la simulación. «Sin confirmar» es una selección explícita, no un
+            valor asignado automáticamente.
+          </p>
+          <div className="report-detail-admin-choice-grid">
+            {ESTADOS_VIA_PREVIEW.map(({ value, label, Icon }) => (
+              <label className="report-detail-admin-choice" key={value}>
+                <input
+                  id={`preview-via-condition-${value}`}
+                  type="radio"
+                  name="preview-via-condition"
+                  value={value}
+                  required
+                  checked={estadoViaPreview === value}
+                  onChange={() => setEstadoViaPreview(value)}
+                />
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {adminPreviewBridge.enabled && reporte.categoria === "emergencia" && (
+        <fieldset className="report-detail-admin-field report-detail-admin-affects">
+          <legend>Afectaciones confirmadas</legend>
+          <p className="report-detail-admin-affects-note">
+            Sin selección significa que aún no hay información confirmada, no que no existan
+            afectaciones. Las dos opciones especiales excluyen la lista concreta.
+          </p>
+          <div className="report-detail-admin-affects-list">
+            {AFECTACIONES_PREVIEW.map(({ value, label, Icon }) => (
+              <label className="report-detail-admin-affects-option" key={value}>
+                <input
+                  id={`preview-affect-${value}`}
+                  type="checkbox"
+                  checked={afectacionesPreview.includes(value)}
+                  onChange={(event) => {
+                    const seleccionada = event.currentTarget.checked;
+                    setEstadoAfectacionesPreview(null);
+                    setAfectacionesPreview((seleccionadas) =>
+                      seleccionada
+                        ? [...seleccionadas.filter((actual) => actual !== value), value]
+                        : seleccionadas.filter((actual) => actual !== value),
+                    );
+                  }}
+                />
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          <div className="report-detail-admin-affects-specials">
+            {OPCIONES_ESPECIALES_AFECTACIONES_PREVIEW.map(({ value, label, Icon }) => (
+              <label className="report-detail-admin-affects-special-option" key={value}>
+                <input
+                  id={`preview-affect-${value}`}
+                  type="checkbox"
+                  checked={estadoAfectacionesPreview === value}
+                  onChange={(event) => {
+                    const seleccionada = event.currentTarget.checked;
+                    setAfectacionesPreview([]);
+                    setEstadoAfectacionesPreview(seleccionada ? value : null);
+                  }}
+                />
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {!adminPreviewBridge.enabled && reporte.categoria === "emergencia" && (
+        <>
           <label className="report-detail-admin-field">
-            <span>Estado del servicio</span>
+            <span>Estado de la emergencia · control temporal</span>
             <select
-              value={estadoServicio}
-              onChange={(event) => setEstadoServicio(event.target.value as EstadoServicio)}
+              value={estadoEmergencia}
+              required
+              onChange={(event) => setEstadoEmergencia(event.target.value as EstadoEmergencia | "")}
             >
-              <option value="Normal">Normal</option>
-              <option value="Intermitente">Intermitente</option>
-              <option value="Interrumpido">Interrumpido</option>
+              <option value="">Selecciona un estado requerido por la operación actual</option>
+              <option value="Activa">Activa</option>
+              <option value="En observación">En observación</option>
             </select>
           </label>
+          <p className="report-detail-admin-help">
+            Dependencia temporal de aprobar_reporte; pendiente de retirar cuando el contrato deje de
+            exigir este parámetro.
+          </p>
+        </>
+      )}
+      {reporte.categoria === "servicio" && (
+        <div className="report-detail-admin-field-grid">
+          {!adminPreviewBridge.enabled && (
+            <label className="report-detail-admin-field">
+              <span>Tipo de servicio · control temporal</span>
+              <select
+                value={tipoServicio}
+                required
+                onChange={(event) => setTipoServicio(event.target.value as TipoServicio | "")}
+              >
+                <option value="">Selecciona un tipo requerido por la operación actual</option>
+                {(Object.keys(LABEL_TIPO_SERVICIO) as TipoServicio[]).map((opcion) => (
+                  <option key={opcion} value={opcion}>
+                    {LABEL_TIPO_SERVICIO[opcion]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {adminPreviewBridge.enabled ? (
+            <fieldset className="report-detail-admin-field report-detail-admin-radio-group">
+              <legend>Estado del servicio</legend>
+              <div className="report-detail-admin-choice-grid">
+                {ESTADOS_SERVICIO_PREVIEW.map(({ value, label, Icon }) => (
+                  <label className="report-detail-admin-choice" key={value}>
+                    <input
+                      id={`preview-service-condition-${value.toLowerCase()}`}
+                      type="radio"
+                      name="preview-service-condition"
+                      value={value}
+                      required
+                      checked={estadoServicioPreview === value}
+                      onChange={() => setEstadoServicioPreview(value)}
+                    />
+                    <Icon size={18} aria-hidden="true" />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : (
+            <fieldset className="report-detail-admin-field report-detail-admin-radio-group">
+              <legend>Estado del servicio</legend>
+              <div className="report-detail-admin-choice-grid">
+                {ESTADOS_SERVICIO_CONTRATO_ACTUAL.map(({ value, label, Icon }) => (
+                  <label className="report-detail-admin-choice" key={value}>
+                    <input
+                      id={`service-condition-${value.toLowerCase()}`}
+                      type="radio"
+                      name="service-condition"
+                      value={value}
+                      required
+                      checked={estadoServicio === value}
+                      onChange={() => setEstadoServicio(value)}
+                    />
+                    <Icon size={18} aria-hidden="true" />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {!adminPreviewBridge.enabled && (
+            <p className="report-detail-admin-help">
+              Deuda técnica: el detalle pendiente no trae el tipo original y los catálogos público y
+              RPC no coinciden. No se asigna un tipo por defecto; el selector se conserva solo por
+              compatibilidad.
+            </p>
+          )}
         </div>
       )}
-      <div className="report-detail-admin-button-row">
-        <button
-          type="button"
-          className="admin-primary-action"
-          onClick={confirmarVerificacion}
-          disabled={ocupado}
+      {!rechazoAbierto ? (
+        <div className="report-detail-admin-button-row">
+          <button
+            type="button"
+            className="admin-primary-action"
+            onClick={confirmarVerificacion}
+            disabled={ocupado || faltanDatosParaVerificar}
+          >
+            {verificar.isPending ? "Verificando…" : "Verificar reporte"}
+          </button>
+          <button
+            ref={rechazoTriggerRef}
+            type="button"
+            className="admin-danger-action"
+            onClick={abrirRechazo}
+            disabled={ocupado}
+          >
+            Rechazar reporte
+          </button>
+        </div>
+      ) : (
+        <div
+          id="report-detail-admin-rejection-form"
+          className="report-detail-admin-rejection-form"
+          role="group"
+          aria-label="Formulario de rechazo"
         >
-          {verificar.isPending ? "Verificando…" : "Verificar reporte"}
-        </button>
-      </div>
-      <label className="report-detail-admin-field">
-        <span>Motivo del rechazo</span>
-        <textarea
-          value={motivo}
-          onChange={(event) => setMotivo(event.target.value)}
-          rows={3}
-          maxLength={1000}
-          required
-          aria-describedby="report-detail-rejection-help"
-        />
-      </label>
-      <p id="report-detail-rejection-help" className="report-detail-admin-help">
-        El motivo es obligatorio y solo se mostrará en el historial administrativo cuando el
-        registro de auditoría lo conserve.
-      </p>
-      <div className="report-detail-admin-button-row">
-        <button
-          type="button"
-          className="admin-danger-action"
-          onClick={confirmarRechazo}
-          disabled={ocupado || !motivo.trim()}
-        >
-          {rechazar.isPending ? "Rechazando…" : "Rechazar reporte"}
-        </button>
-      </div>
+          <label className="report-detail-admin-field">
+            <span>Motivo del rechazo</span>
+            <textarea
+              value={motivo}
+              onChange={(event) => setMotivo(event.target.value)}
+              rows={3}
+              maxLength={1000}
+              required
+              autoFocus
+              aria-describedby="report-detail-rejection-help"
+            />
+          </label>
+          <p id="report-detail-rejection-help" className="report-detail-admin-help">
+            El motivo es obligatorio y solo se mostrará en el historial administrativo cuando el
+            registro de auditoría lo conserve.
+          </p>
+          <div className="report-detail-admin-button-row">
+            <button
+              type="button"
+              className="admin-secondary-action"
+              onClick={cancelarRechazo}
+              disabled={ocupado}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="admin-danger-action"
+              onClick={confirmarRechazo}
+              disabled={ocupado || !motivo.trim()}
+            >
+              {rechazar.isPending ? "Rechazando…" : "Confirmar rechazo"}
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -301,6 +536,17 @@ export function PublicacionDetalleAcciones({
     }
   };
 
+  const confirmarAtencionDemo = () => {
+    if (!adminPreviewBridge.enabled) return;
+    if (
+      window.confirm(
+        "DEMO: esta publicación pasará a En atención solo en memoria y se restablecerá al recargar. ¿Continuar?",
+      )
+    ) {
+      void simularAtencion();
+    }
+  };
+
   const agregarComentario = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const texto = comentario.trim();
@@ -361,8 +607,8 @@ export function PublicacionDetalleAcciones({
           {estado !== "en_atencion" && (
             <button
               type="button"
-              className="admin-primary-action"
-              onClick={() => void simularAtencion()}
+              className="admin-primary-action admin-attention-action"
+              onClick={confirmarAtencionDemo}
               disabled={procesandoAtencion}
             >
               {procesandoAtencion ? "Actualizando…" : "Marcar en atención"}

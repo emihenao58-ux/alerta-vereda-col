@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="Imagen sintética de un camino rural" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#88bfd4"/><stop offset="1" stop-color="#d9e9dc"/></linearGradient>
+    <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#6d9b63"/><stop offset="1" stop-color="#315e43"/></linearGradient>
+    <linearGradient id="road" x2="0.2" y2="1"><stop stop-color="#9f8564"/><stop offset="1" stop-color="#635640"/></linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#sky)"/>
+  <circle cx="760" cy="115" r="48" fill="#f2cd78" opacity=".9"/>
+  <path d="M0 310 Q165 200 345 295 T660 270 T960 295 V600 H0Z" fill="#729b68"/>
+  <path d="M0 390 Q220 250 450 365 T960 340 V600 H0Z" fill="url(#hill)"/>
+  <path d="M396 600 Q435 470 510 365 Q545 316 580 290 Q570 360 555 400 Q525 480 548 600Z" fill="url(#road)"/>
+  <path d="M425 600 Q453 472 510 365" fill="none" stroke="#d1b890" stroke-width="8" opacity=".75"/>
+  <g fill="#264f3a"><path d="M115 355l35-95 35 95z"/><path d="M115 378h70v14h-70z"/><path d="M832 354l32-89 33 89z"/><path d="M832 376h65v13h-65z"/></g>
+  <rect y="566" width="960" height="34" fill="#183827" opacity=".34"/>
+  <text x="24" y="589" fill="#fff" font-family="sans-serif" font-size="17" font-weight="700">IMAGEN SINTÉTICA · PREVIEW LOCAL</text>
+</svg>

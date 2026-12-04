@@ -14,7 +14,7 @@ export type AdminPreviewComment = {
 
 export type AdminPreviewReportTarget = {
   id: string;
-  options?: import("@/lib/admin-report-actions").OpcionesVerificacionReporte;
+  options?: unknown;
 };
 
 /**

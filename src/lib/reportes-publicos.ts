@@ -14,8 +14,6 @@ export type EstadoPublico =
   | "cerrado_sin_solucion"
   | "no_clasificado";
 
-export type SeveridadPublica = "urgente" | "precaucion";
-
 export type CoordenadasPublicas = {
   latitud: number;
   longitud: number;
@@ -35,11 +33,6 @@ export const ETIQUETAS_CATEGORIA_PUBLICA: Record<MiVeredaCategoria, string> = {
   via: "Vías",
   servicio: "Servicios",
   aviso: "Avisos",
-};
-
-export const ETIQUETAS_SEVERIDAD_PUBLICA: Record<SeveridadPublica, string> = {
-  urgente: "Urgente",
-  precaucion: "Precaución",
 };
 
 const ESTADOS_NO_PUBLICOS = new Set(["rechazado", "retirado"]);
@@ -117,18 +110,6 @@ export function estadoPublicoDe(publicacion: MiVeredaPublicacion): EstadoPublico
 
 export function esEmergenciaEnRevision(publicacion: MiVeredaPublicacion) {
   return publicacion.categoria === "emergencia" && estadoPublicoDe(publicacion) === "en_revision";
-}
-
-/** La severidad pública solo existe para Emergencias y Vías. */
-export function severidadPublicaDe(
-  publicacion: Pick<MiVeredaPublicacion, "categoria" | "nivel">,
-): SeveridadPublica | null {
-  if (publicacion.categoria !== "emergencia" && publicacion.categoria !== "via") return null;
-
-  const nivel = normalizarEstadoPublico(publicacion.nivel);
-  if (nivel === "urgente") return "urgente";
-  if (nivel === "atencion" || nivel === "precaucion") return "precaucion";
-  return null;
 }
 
 export function esPublicacionPublica(publicacion: MiVeredaPublicacion) {
