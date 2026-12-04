@@ -9,9 +9,11 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:photo-processor": "node --experimental-strip-types --test scripts/test-photo-processor.mjs",
     "test:mi-vereda": "node --experimental-strip-types --test scripts/test-mi-vereda-filtros.mjs",
     "test:reportes-pdf": "node --experimental-strip-types --test scripts/test-reportes-pdf.mjs",
+    "test:admin-pagination": "node --experimental-strip-types --test scripts/test-admin-report-pagination.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {
