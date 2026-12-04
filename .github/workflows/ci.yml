@@ -1,0 +1,209 @@
+# Integración continua de AlertaVereda.
+#
+# Alcance: verificación de calidad técnica (ESLint, TypeScript, compilación y
+# pruebas unitarias) en Pull Requests dirigidos a `main` y en cambios ya
+# integrados en `main`. No despliega, no publica artefactos y no usa secretos.
+#
+# Aislamiento: este workflow aplica aislamiento de CONFIGURACIÓN mediante
+# variables de Supabase ficticias, que prevalecen sobre el .env versionado.
+# NO implementa ningún bloqueo de red: no hace peticiones a Supabase y sus
+# pasos son compilación y pruebas unitarias sin acceso a red. El aislamiento de
+# red (espacio de nombres sin egreso) se utilizó únicamente para la validación
+# local y no forma parte de la CI.
+#
+# Versiones fijadas deliberadamente:
+#   - Runner: ubuntu-24.04 (imagen estándar alojada por GitHub, sin coste en
+#     repositorio público).
+#   - Node.js 22.23.4 y Bun 1.4.5: versiones comprobadas en el diagnóstico de
+#     la Etapa 1. Se fijan en el workflow porque el repositorio no contiene
+#     .nvmrc, .bun-version ni `engines`.
+#
+# Acciones externas, todas fijadas por SHA completo (requisito del repositorio):
+#   - actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        # v7.0.1
+#   - actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1      # v7.1.0
+#   - oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6       # v2.2.0
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Mínimo privilegio: el workflow solo necesita leer el repositorio.
+permissions:
+  contents: read
+
+# Un grupo por Pull Request (o por rama en los push a main): una ejecución
+# nueva cancela la anterior del mismo contexto y nunca la de otro PR.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Valores ficticios para todas las variables de Supabase que el código consulta
+# (cliente Vite y entorno de servidor). Prevalecen sobre el .env versionado, que
+# no se modifica ni se elimina. Ninguno de estos valores es un secreto ni una
+# credencial real.
+env:
+  VITE_SUPABASE_URL: http://127.0.0.1:54321
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_dummy_0000000000000000
+  VITE_SUPABASE_PROJECT_ID: ci-dummy
+  SUPABASE_URL: http://127.0.0.1:54321
+  SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_dummy_0000000000000000
+  SUPABASE_PROJECT_ID: ci-dummy
+  # Ruta privilegiada del código (no importada por ningún módulo hoy): se deja
+  # con un valor falso para que nunca pueda resolverse a una clave real.
+  SUPABASE_SERVICE_ROLE_KEY: ci-dummy-service-role-not-a-real-key
+  CI: "true"
+
+jobs:
+  calidad:
+    name: calidad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # No se necesita escribir en el repositorio ni en sus ramas.
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.4
+          # Bun gestiona las dependencias; la caché de npm no aplica.
+          package-manager-cache: false
+
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Verificar versiones del entorno
+        run: |
+          set -euo pipefail
+          node --version
+          bun --version
+          test "$(node --version)" = "v22.23.4"
+          test "$(bun --version)" = "1.4.5"
+
+      - name: Instalar dependencias con el lockfile congelado
+        run: bun install --frozen-lockfile
+
+      - name: Verificar que el lockfile y package.json no cambiaron
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- package.json bun.lock
+
+      - name: ESLint
+        run: bun run lint
+
+      - name: TypeScript
+        run: bun run typecheck
+
+      - name: Compilación
+        run: bun run build
+
+      - name: Verificar aislamiento de configuración de Supabase
+        # Qué comprueba (y qué no):
+        #   1. Que la referencia exacta del proyecto real, leída de
+        #      supabase/config.toml, no aparezca en el artefacto.
+        #   2. Que no haya ninguna URL con forma de referencia de proyecto
+        #      (16 a 24 caracteres alfanuméricos) hacia *.supabase.co,
+        #      *.supabase.in o *.supabase.net.
+        #   3. Que los valores ficticios sí estén presentes (prueba positiva).
+        # Los dominios de ejemplo que documentan las propias librerías de
+        # Supabase (xyzcompany, example, project-id, myproject, realtime) no
+        # encajan en el patrón 2 y no se interpretan como configuración.
+        # Un fallo de lectura de grep (código distinto de 0 y 1) o un artefacto
+        # ausente o vacío se tratan como ERROR, nunca como "sin coincidencias".
+        run: |
+          set -euo pipefail
+
+          if [ ! -d .output ]; then
+            echo "::error::No existe el directorio .output: no se puede verificar el aislamiento."
+            exit 1
+          fi
+
+          # Un error al recorrer el artefacto no puede confundirse con un
+          # artefacto vacío.
+          errores_find="$(find .output -type f 2>&1 > /dev/null || true)"
+          if [ -n "$errores_find" ]; then
+            echo "::error::No se pudo recorrer el artefacto completo: $errores_find"
+            exit 1
+          fi
+
+          archivos="$(find .output -type f 2> /dev/null | wc -l | tr -d ' ')"
+          if [ "$archivos" -eq 0 ]; then
+            echo "::error::El directorio .output está vacío: no se puede verificar el aislamiento."
+            exit 1
+          fi
+
+          if [ ! -f supabase/config.toml ]; then
+            echo "::error::No existe supabase/config.toml: no se puede obtener la referencia del proyecto real."
+            exit 1
+          fi
+
+          ref_real="$(sed -n 's/^project_id[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' supabase/config.toml)"
+          if [ -z "$ref_real" ]; then
+            echo "::error::No se pudo leer project_id desde supabase/config.toml."
+            exit 1
+          fi
+
+          # buscar <patrón> <descripción>: falla si encuentra coincidencias o si
+          # grep no pudo inspeccionar los archivos (código distinto de 0 y 1).
+          buscar() {
+            local patron="$1"
+            local descripcion="$2"
+            local codigo=0
+            grep -rlE -- "$patron" .output > /dev/null 2>&1 || codigo=$?
+            case "$codigo" in
+              0)
+                echo "::error::El artefacto $descripcion."
+                exit 1
+                ;;
+              1)
+                echo "Sin coincidencias ($archivos archivos revisados): $descripcion."
+                ;;
+              *)
+                echo "::error::grep no pudo inspeccionar el artefacto (código $codigo) al comprobar: $descripcion."
+                exit 1
+                ;;
+            esac
+          }
+
+          buscar "$ref_real" "contiene la referencia del proyecto Supabase real"
+          buscar 'https?://[a-z0-9]{16,24}\.supabase\.(co|in|net)' "contiene una URL con forma de referencia de proyecto Supabase"
+
+          # Prueba positiva: los valores ficticios llegaron al bundle del cliente.
+          codigo=0
+          grep -rqE -- '127\.0\.0\.1:54321' .output/public || codigo=$?
+          case "$codigo" in
+            0)
+              echo "Valores ficticios presentes en el bundle del cliente."
+              ;;
+            1)
+              echo "::error::Los valores ficticios de Supabase no se aplicaron a la compilación."
+              exit 1
+              ;;
+            *)
+              echo "::error::grep no pudo inspeccionar .output/public (código $codigo)."
+              exit 1
+              ;;
+          esac
+
+          echo "Aislamiento de configuración verificado."
+
+      - name: Pruebas de procesamiento de fotografías
+        run: bun run test:photo-processor
+
+      - name: Pruebas de filtros de Mi Vereda
+        run: bun run test:mi-vereda
+
+      - name: Pruebas de generación de PDF
+        run: bun run test:reportes-pdf
+
+      - name: Pruebas de paginación administrativa
+        run: bun run test:admin-pagination
