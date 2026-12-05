@@ -33,12 +33,21 @@ La diferencia entre 37 y 40 se explica por los paquetes con varias versiones ins
 
 | GHSA | Paquete | Versión | Severidad | Justificación | Revisión |
 | --- | --- | --- | --- | --- | --- |
-| GHSA-ghv9-86vm-4v8m | cross-spawn | 7.0.6 | critical | Dependencia de desarrollo (eslint); la inyección requiere Windows y argumentos controlados localmente | Al actualizar eslint o cross-spawn > 7.1.0 |
-| GHSA-p6vx-979v-rg4c | seroval | 1.5.6 | critical | Copia anidada de build en router-generator/router-plugin; el runtime SSR resuelve 1.6.8, fuera del rango | Al resolver seroval ≥ 1.6.2 |
-| GHSA-pqg4-j6r4-53mv | shell-quote | 1.10.0 | critical | Cadena de herramientas de desarrollo; no forma parte del artefacto desplegado | Al actualizar @tanstack/devtools-vite o vite |
-| GHSA-mrhx-c7xc-m3w5 | zod | 3.25.76, 4.4.3, 4.6.5 | high | Dependencia de runtime; el agotamiento de memoria requiere límites controlados por un atacante y no se ha demostrado una ruta alcanzable | Al actualizar zod ≥ 4.6.6 o al confirmar una ruta |
+| GHSA-ghv9-86vm-4v8m | cross-spawn | 7.0.6 | critical | Aplicabilidad descartada: solo alcanzable desde devDependencies (eslint) y la inyección requiere Windows y argumentos locales | Al actualizar cross-spawn ≥ 7.1.1 |
+| GHSA-p6vx-979v-rg4c | seroval | 1.5.6 | critical | Aplicabilidad descartada: copia de build en router-plugin/router-generator; procesa archivos de rutas propios, no entrada de atacante | Al resolver seroval ≥ 1.6.11 |
+| GHSA-pqg4-j6r4-53mv | shell-quote | 1.10.0 | critical | Aplicabilidad descartada: cadena de herramientas de desarrollo, fuera del grafo de producción | Al actualizar shell-quote ≥ 1.11.0 |
+| GHSA-9wx9-5pv9-3349 | seroval | **1.6.8** | moderate | Explotabilidad no demostrada: la 1.6.8 está dentro de `>=1.5.5 <1.6.10` y es la copia de runtime (SSR y cliente); encabeza la corrección de la 4.6 (P1) | Al resolver seroval ≥ 1.6.11 |
+| GHSA-f86p-h4j2-7qgj | seroval | **1.6.8** | moderate | Explotabilidad no demostrada: la 1.6.8 está dentro de `>=1.6.0 <1.6.11`; exige deserializar un TypedArray con `constructor` manipulado | Al resolver seroval ≥ 1.6.11 |
+| GHSA-mrhx-c7xc-m3w5 | zod | 3.25.76, 4.4.3, 4.6.5 | high | Explotabilidad no demostrada: dependencia de runtime; el agotamiento de memoria exige límites fijados por un atacante | Al actualizar zod ≥ 4.6.6 |
 
-El resto de entradas comparte una justificación por severidad: los avisos altos y moderados se aplazaron a la revisión de dependencias de la Etapa 4.6, y el aviso bajo se considera sin ruta alcanzable. Todas declaran su condición de revisión y su vencimiento.
+## Categorías de justificación
+
+Cada justificación empieza por su categoría, para que el revisor sepa qué se ha descartado y qué sigue abierto:
+
+- **Aplicabilidad descartada (34 entradas):** la vulnerabilidad no puede afectar al producto desplegado por una razón comprobable: el paquete solo entra por `devDependencies` y no aparece en `bun audit --production` (brace-expansion, cross-spawn, minimatch, shell-quote, ws), el aviso exige Windows y el despliegue es Linux (launch-editor), la ruta solo existe en el servidor de desarrollo de Vite (vite), el paquete procesa artefactos del build y no entrada de usuarios (source-map-js, js-yaml) o la copia afectada es la de las herramientas de build (seroval 1.5.6).
+- **Explotabilidad no demostrada (6 entradas):** el paquete sí forma parte del runtime y falta demostrar una ruta de ataque concreta. Son las dos copias de seroval 1.6.8, las tres de zod y nanoid. Todas describen qué condición exigiría el ataque y quedan para la verificación técnica de la Etapa 4.6.
+
+Las entradas de seroval 1.6.8 corregidas el 5 de diciembre de 2026 sustituyen un texto copiado de la copia 1.5.6 que afirmaba que la 1.6.8 estaba «fuera del rango afectado». Los rangos publicados (`>=1.6.0 <1.6.11` y `>=1.5.5 <1.6.10`) demuestran lo contrario, y el análisis de la Etapa 4.3 ya la identificaba como la copia de runtime.
 
 ## Cómo se mantiene
 

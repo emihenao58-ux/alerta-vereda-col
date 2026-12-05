@@ -1,15 +1,15 @@
 {
   "esquema": 1,
   "actualizada": "2026-12-05",
-  "nota": "Línea base temporal de la Etapa 4.5b. Cada entrada declara una excepción con justificación, condición de revisión y vencimiento. No sustituye a la remediación: la Etapa 4.6 debe reducir el inventario.",
+  "nota": "Línea base temporal de la Etapa 4.5. Cada entrada declara una excepción con justificación, condición de revisión y vencimiento. Cada justificación empieza por su categoría: «Aplicabilidad descartada» (la vulnerabilidad no puede afectar al producto desplegado) o «Explotabilidad no demostrada» (el paquete sí forma parte del runtime y falta demostrar una ruta de ataque). No sustituye a la remediación: la Etapa 4.6 debe reducir el inventario.",
   "entradas": [
     {
       "ghsa": "ghsa-ghv9-86vm-4v8m",
       "paquete": "cross-spawn",
       "version": "7.0.6",
       "severidad": "critical",
-      "justificacion": "Dependencia de desarrollo (eslint). La inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local; no se ejecuta en el runtime desplegado.",
-      "condicionRevision": "Retirar la excepción al actualizar eslint o cross-spawn por encima de 7.1.0.",
+      "justificacion": "Aplicabilidad descartada. La 7.0.6 está dentro de >=7.0.4 <7.1.1 y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Además, la inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local.",
+      "condicionRevision": "Retirar al actualizar cross-spawn a >=7.1.1 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -17,8 +17,8 @@
       "paquete": "seroval",
       "version": "1.5.6",
       "severidad": "critical",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Aplicabilidad descartada. La 1.5.6 es la copia anidada en @tanstack/router-plugin y @tanstack/router-generator: herramientas de build que procesan archivos de rutas generados por el propio repositorio, no entrada de un atacante. La copia de runtime es la 1.6.8.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-plugin y @tanstack/router-generator a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -26,8 +26,8 @@
       "paquete": "shell-quote",
       "version": "1.10.0",
       "severidad": "critical",
-      "justificacion": "Cadena de herramientas de desarrollo (@tanstack/devtools-vite > launch-editor). No forma parte del artefacto desplegado; la explotación requiere ejecutar el servidor de desarrollo con entrada controlada.",
-      "condicionRevision": "Retirar al actualizar @tanstack/devtools-vite o vite.",
+      "justificacion": "Aplicabilidad descartada. La 1.10.0 está dentro de >=1.8.4 <1.11.0 y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es parte de la cadena de herramientas de desarrollo.",
+      "condicionRevision": "Retirar al actualizar shell-quote a >=1.11.0 (llega con vite y sus plugins).",
       "vence": "2026-12-31"
     },
     {
@@ -35,8 +35,8 @@
       "paquete": "brace-expansion",
       "version": "1.1.16",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 1.1.16 cae en la rama 1.x del rango del aviso (fijada en <1.1.21 para los cinco GHSA) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=1.1.21 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -44,8 +44,8 @@
       "paquete": "brace-expansion",
       "version": "1.1.16",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 1.1.16 cae en la rama 1.x del rango del aviso (fijada en <1.1.21 para los cinco GHSA) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=1.1.21 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -53,8 +53,8 @@
       "paquete": "brace-expansion",
       "version": "1.1.16",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 1.1.16 cae en la rama 1.x del rango del aviso (fijada en <1.1.21 para los cinco GHSA) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=1.1.21 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -62,8 +62,8 @@
       "paquete": "brace-expansion",
       "version": "1.1.16",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 1.1.16 cae en la rama 1.x del rango del aviso (fijada en <1.1.21 para los cinco GHSA) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=1.1.21 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -71,8 +71,8 @@
       "paquete": "brace-expansion",
       "version": "5.0.8",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 5.0.8 cae en la rama 4.x/5.x del rango del aviso (fijada en <5.0.12 para los cinco GHSA, que declaran dos intervalos) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=5.0.12 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -80,8 +80,8 @@
       "paquete": "brace-expansion",
       "version": "5.0.8",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 5.0.8 cae en la rama 4.x/5.x del rango del aviso (fijada en <5.0.12 para los cinco GHSA, que declaran dos intervalos) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=5.0.12 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -89,8 +89,8 @@
       "paquete": "brace-expansion",
       "version": "5.0.8",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 5.0.8 cae en la rama 4.x/5.x del rango del aviso (fijada en <5.0.12 para los cinco GHSA, que declaran dos intervalos) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=5.0.12 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -98,8 +98,8 @@
       "paquete": "cross-spawn",
       "version": "7.0.6",
       "severidad": "high",
-      "justificacion": "Dependencia de desarrollo (eslint). La inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local; no se ejecuta en el runtime desplegado.",
-      "condicionRevision": "Retirar la excepción al actualizar eslint o cross-spawn por encima de 7.1.0.",
+      "justificacion": "Aplicabilidad descartada. La 7.0.6 está dentro de >=7.0.4 <7.1.1 y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Además, la inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local.",
+      "condicionRevision": "Retirar al actualizar cross-spawn a >=7.1.1 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -107,8 +107,8 @@
       "paquete": "cross-spawn",
       "version": "7.0.6",
       "severidad": "high",
-      "justificacion": "Dependencia de desarrollo (eslint). La inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local; no se ejecuta en el runtime desplegado.",
-      "condicionRevision": "Retirar la excepción al actualizar eslint o cross-spawn por encima de 7.1.0.",
+      "justificacion": "Aplicabilidad descartada. La 7.0.6 está dentro de >=7.0.4 <7.1.1 y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Además, la inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local.",
+      "condicionRevision": "Retirar al actualizar cross-spawn a >=7.1.1 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -116,8 +116,8 @@
       "paquete": "js-yaml",
       "version": "4.3.0",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar js-yaml.",
+      "justificacion": "Aplicabilidad descartada. La 4.3.0 está dentro de >=4.0.0 <4.3.2 y el paquete procesa la configuración del build, no entrada de usuarios. El análisis de la Etapa 4.3 no le atribuyó exposición de runtime.",
+      "condicionRevision": "Retirar al actualizar js-yaml a >=4.3.2 (llega con el stack de TanStack).",
       "vence": "2026-12-31"
     },
     {
@@ -125,8 +125,8 @@
       "paquete": "js-yaml",
       "version": "4.3.0",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar js-yaml.",
+      "justificacion": "Aplicabilidad descartada. La 4.3.0 está dentro de >=4.0.0 <4.3.2 y el paquete procesa la configuración del build, no entrada de usuarios. El análisis de la Etapa 4.3 no le atribuyó exposición de runtime.",
+      "condicionRevision": "Retirar al actualizar js-yaml a >=4.3.2 (llega con el stack de TanStack).",
       "vence": "2026-12-31"
     },
     {
@@ -134,8 +134,8 @@
       "paquete": "launch-editor",
       "version": "2.14.1",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar launch-editor.",
+      "justificacion": "Aplicabilidad descartada. La 2.14.1 está dentro de <=2.14.1, pero el paquete solo se invoca cuando el servidor de desarrollo abre un editor, y los tres avisos son específicos de Windows (escape de `%` y de argumentos de línea de comandos). Vercel y los runners de CI son Linux.",
+      "condicionRevision": "Retirar al actualizar launch-editor a >=2.14.2 (llega con vite >=8.2.4).",
       "vence": "2026-12-31"
     },
     {
@@ -143,8 +143,8 @@
       "paquete": "nanoid",
       "version": "3.3.16",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar nanoid.",
+      "justificacion": "Explotabilidad no demostrada. La 3.3.16 está dentro de <3.3.18 y es dependencia de runtime, pero el bucle infinito solo ocurre con un generador personalizado invocado con `size` 0, y AlertaVereda no define generadores propios.",
+      "condicionRevision": "Retirar al actualizar nanoid a >=3.3.18.",
       "vence": "2026-12-31"
     },
     {
@@ -152,8 +152,8 @@
       "paquete": "seroval",
       "version": "1.5.6",
       "severidad": "high",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Aplicabilidad descartada. La 1.5.6 es la copia anidada en @tanstack/router-plugin y @tanstack/router-generator: herramientas de build que procesan archivos de rutas generados por el propio repositorio, no entrada de un atacante. La copia de runtime es la 1.6.8.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-plugin y @tanstack/router-generator a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -161,8 +161,8 @@
       "paquete": "seroval",
       "version": "1.5.6",
       "severidad": "high",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Aplicabilidad descartada. La 1.5.6 es la copia anidada en @tanstack/router-plugin y @tanstack/router-generator: herramientas de build que procesan archivos de rutas generados por el propio repositorio, no entrada de un atacante. La copia de runtime es la 1.6.8.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-plugin y @tanstack/router-generator a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -170,8 +170,8 @@
       "paquete": "seroval",
       "version": "1.5.6",
       "severidad": "high",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Aplicabilidad descartada. La 1.5.6 es la copia anidada en @tanstack/router-plugin y @tanstack/router-generator: herramientas de build que procesan archivos de rutas generados por el propio repositorio, no entrada de un atacante. La copia de runtime es la 1.6.8.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-plugin y @tanstack/router-generator a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -179,8 +179,8 @@
       "paquete": "seroval",
       "version": "1.5.6",
       "severidad": "high",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Aplicabilidad descartada. La 1.5.6 es la copia anidada en @tanstack/router-plugin y @tanstack/router-generator: herramientas de build que procesan archivos de rutas generados por el propio repositorio, no entrada de un atacante. La copia de runtime es la 1.6.8.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-plugin y @tanstack/router-generator a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -188,8 +188,8 @@
       "paquete": "source-map-js",
       "version": "1.2.1",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar source-map-js.",
+      "justificacion": "Aplicabilidad descartada. La 1.2.1 está dentro de >=1.0.0 <1.2.2 y el paquete solo procesa mapas de código generados durante la compilación, no entrada de usuarios en runtime.",
+      "condicionRevision": "Retirar al actualizar source-map-js a >=1.2.2 (llega con vite >=8.2.4).",
       "vence": "2026-12-31"
     },
     {
@@ -197,8 +197,8 @@
       "paquete": "vite",
       "version": "8.2.0",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
+      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
       "vence": "2026-12-31"
     },
     {
@@ -206,8 +206,8 @@
       "paquete": "ws",
       "version": "8.21.1",
       "severidad": "high",
-      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar ws.",
+      "justificacion": "Aplicabilidad descartada. La 8.21.1 está dentro de >=8.0.0 <8.23.0 y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta).",
+      "condicionRevision": "Retirar al actualizar ws a >=8.23.0 (llega con las herramientas de desarrollo).",
       "vence": "2026-12-31"
     },
     {
@@ -215,8 +215,8 @@
       "paquete": "zod",
       "version": "3.25.76",
       "severidad": "high",
-      "justificacion": "Dependencia de runtime. El agotamiento de memoria requiere validar colecciones sobredimensionadas con límites controlados por un atacante; no se ha demostrado una ruta alcanzable desde las pantallas actuales. Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta de ataque alcanzable.",
+      "justificacion": "Explotabilidad no demostrada. La 3.25.76 está dentro de <4.6.6 y es dependencia directa de runtime. El agotamiento de memoria exige validar colecciones sobredimensionadas con límites fijados por un atacante y no se ha demostrado una ruta alcanzable desde las pantallas actuales.",
+      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta alcanzable.",
       "vence": "2026-12-31"
     },
     {
@@ -224,8 +224,8 @@
       "paquete": "zod",
       "version": "4.4.3",
       "severidad": "high",
-      "justificacion": "Dependencia de runtime. El agotamiento de memoria requiere validar colecciones sobredimensionadas con límites controlados por un atacante; no se ha demostrado una ruta alcanzable desde las pantallas actuales. Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta de ataque alcanzable.",
+      "justificacion": "Explotabilidad no demostrada. La 4.4.3 está dentro de <4.6.6 y es una copia transitiva de runtime. El agotamiento de memoria exige validar colecciones sobredimensionadas con límites fijados por un atacante y no se ha demostrado una ruta alcanzable desde las pantallas actuales.",
+      "condicionRevision": "Retirar al unificar zod en >=4.6.6 o al confirmar una ruta alcanzable.",
       "vence": "2026-12-31"
     },
     {
@@ -233,8 +233,8 @@
       "paquete": "zod",
       "version": "4.6.5",
       "severidad": "high",
-      "justificacion": "Dependencia de runtime. El agotamiento de memoria requiere validar colecciones sobredimensionadas con límites controlados por un atacante; no se ha demostrado una ruta alcanzable desde las pantallas actuales. Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta de ataque alcanzable.",
+      "justificacion": "Explotabilidad no demostrada. La 4.6.5 está dentro de <4.6.6 y es la copia de runtime que resuelve la aplicación. El agotamiento de memoria exige validar colecciones sobredimensionadas con límites fijados por un atacante y no se ha demostrado una ruta alcanzable desde las pantallas actuales.",
+      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta alcanzable.",
       "vence": "2026-12-31"
     },
     {
@@ -242,8 +242,8 @@
       "paquete": "brace-expansion",
       "version": "1.1.16",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 1.1.16 cae en la rama 1.x del rango del aviso (fijada en <1.1.21 para los cinco GHSA) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=1.1.21 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -251,8 +251,8 @@
       "paquete": "brace-expansion",
       "version": "5.0.8",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "justificacion": "Aplicabilidad descartada. La 5.0.8 cae en la rama 4.x/5.x del rango del aviso (fijada en <5.0.12 para los cinco GHSA, que declaran dos intervalos) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs, no código del artefacto desplegado.",
+      "condicionRevision": "Retirar al actualizar brace-expansion a >=5.0.12 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -260,8 +260,8 @@
       "paquete": "launch-editor",
       "version": "2.14.1",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar launch-editor.",
+      "justificacion": "Aplicabilidad descartada. La 2.14.1 está dentro de <=2.14.1, pero el paquete solo se invoca cuando el servidor de desarrollo abre un editor, y los tres avisos son específicos de Windows (escape de `%` y de argumentos de línea de comandos). Vercel y los runners de CI son Linux.",
+      "condicionRevision": "Retirar al actualizar launch-editor a >=2.14.2 (llega con vite >=8.2.4).",
       "vence": "2026-12-31"
     },
     {
@@ -269,8 +269,8 @@
       "paquete": "launch-editor",
       "version": "2.14.1",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar launch-editor.",
+      "justificacion": "Aplicabilidad descartada. La 2.14.1 está dentro de <=2.14.1, pero el paquete solo se invoca cuando el servidor de desarrollo abre un editor, y los tres avisos son específicos de Windows (escape de `%` y de argumentos de línea de comandos). Vercel y los runners de CI son Linux.",
+      "condicionRevision": "Retirar al actualizar launch-editor a >=2.14.2 (llega con vite >=8.2.4).",
       "vence": "2026-12-31"
     },
     {
@@ -278,8 +278,8 @@
       "paquete": "minimatch",
       "version": "10.2.6",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar minimatch.",
+      "justificacion": "Aplicabilidad descartada. La 10.2.6 está dentro de >=7.0.0 <11.0.1 (y del segundo rango <=11.0.7) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs.",
+      "condicionRevision": "Retirar al actualizar minimatch a >=11.0.8 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -287,8 +287,8 @@
       "paquete": "minimatch",
       "version": "10.2.6",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar minimatch.",
+      "justificacion": "Aplicabilidad descartada. La 10.2.6 está dentro de >=7.0.0 <11.0.1 (y del segundo rango <=11.0.7) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs.",
+      "condicionRevision": "Retirar al actualizar minimatch a >=11.0.8 (llega con eslint).",
       "vence": "2026-12-31"
     },
     {
@@ -296,8 +296,8 @@
       "paquete": "seroval",
       "version": "1.5.6",
       "severidad": "moderate",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Aplicabilidad descartada. La 1.5.6 es la copia anidada en @tanstack/router-plugin y @tanstack/router-generator: herramientas de build que procesan archivos de rutas generados por el propio repositorio, no entrada de un atacante. La copia de runtime es la 1.6.8.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-plugin y @tanstack/router-generator a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -305,8 +305,8 @@
       "paquete": "seroval",
       "version": "1.6.8",
       "severidad": "moderate",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Explotabilidad no demostrada. La 1.6.8 sí está dentro del rango >=1.6.0 <1.6.11: es la copia de runtime. La inyección exige deserializar un TypedArray con la propiedad `constructor` manipulada y no se ha identificado una ruta que deserialice entrada de usuario.",
+      "condicionRevision": "Retirar al actualizar el stack de TanStack a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -314,8 +314,8 @@
       "paquete": "seroval",
       "version": "1.6.8",
       "severidad": "moderate",
-      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
-      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "justificacion": "Explotabilidad no demostrada. La 1.6.8 sí está dentro del rango >=1.5.5 <1.6.10: esta copia es la de runtime (SSR y cliente) y por eso encabeza la corrección de la Etapa 4.6 (P1). El aviso exige que se serialice contenido controlado por un atacante; AlertaVereda no declara server functions, y la serialización de estado para hidratación es la vía plausible que debe verificarse.",
+      "condicionRevision": "Retirar al actualizar el stack de TanStack a versiones que resuelvan seroval >=1.6.11.",
       "vence": "2026-12-31"
     },
     {
@@ -323,8 +323,8 @@
       "paquete": "vite",
       "version": "8.2.0",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
+      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
       "vence": "2026-12-31"
     },
     {
@@ -332,8 +332,8 @@
       "paquete": "vite",
       "version": "8.2.0",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
+      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
       "vence": "2026-12-31"
     },
     {
@@ -341,8 +341,8 @@
       "paquete": "vite",
       "version": "8.2.0",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
+      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
       "vence": "2026-12-31"
     },
     {
@@ -350,8 +350,8 @@
       "paquete": "vite",
       "version": "8.2.0",
       "severidad": "moderate",
-      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
+      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
       "vence": "2026-12-31"
     },
     {
@@ -359,8 +359,8 @@
       "paquete": "vite",
       "version": "8.2.0",
       "severidad": "low",
-      "justificacion": "P3: impacto bajo o ruta no alcanzable (Etapa 4.3)",
-      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
+      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
       "vence": "2026-12-31"
     }
   ]
