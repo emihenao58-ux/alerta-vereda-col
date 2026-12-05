@@ -56,6 +56,12 @@ jobs:
           bun --version
           test "$(bun --version)" = "1.4.5"
 
+      # Las pruebas van antes de la revisión para que se ejecuten siempre, incluso
+      # en un PR sin etiqueta de aprobación (si fueran después, un fallo de la
+      # revisión las dejaría sin ejecutar).
+      - name: Probar el mecanismo de seguridad (fixtures sintéticos)
+        run: bun test scripts/seguridad/tests
+
       # Impide que un PR introduzca una vulnerabilidad y su excepción a la vez.
       # Las excepciones eliminadas (resueltas) no requieren aprobación.
       - name: Revisar cambios de la línea base
@@ -71,6 +77,3 @@ jobs:
       # Así el job no ejecuta código de dependencias.
       - name: Auditar dependencias contra la línea base
         run: bun scripts/seguridad/auditar-dependencias.mjs
-
-      - name: Probar el mecanismo de seguridad (fixtures sintéticos)
-        run: bun test scripts/seguridad/tests

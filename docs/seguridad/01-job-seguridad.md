@@ -6,9 +6,9 @@
 
 1. Hace checkout del repositorio con `persist-credentials: false`.
 2. Instala la versión fijada de Bun (1.4.5).
-3. En Pull Requests, ejecuta `bun scripts/seguridad/revisar-linea-base.mjs`, que compara la línea base del PR con la de la rama base y exige aprobación explícita para excepciones nuevas o ampliadas.
-4. Ejecuta `bun scripts/seguridad/auditar-dependencias.mjs`, que a su vez ejecuta `bun audit --json`, cruza los avisos con `bun.lock` y aplica la política de la línea base.
-5. Ejecuta las pruebas del propio mecanismo con fixtures sintéticos (`bun test scripts/seguridad/tests`).
+3. Ejecuta las pruebas del propio mecanismo con fixtures sintéticos (`bun test scripts/seguridad/tests`). Van antes de la revisión para que se ejecuten siempre, incluso en un PR sin etiqueta de aprobación.
+4. En Pull Requests, ejecuta `bun scripts/seguridad/revisar-linea-base.mjs`, que compara la línea base del PR con la de la rama base y exige aprobación explícita para excepciones nuevas o ampliadas.
+5. Ejecuta `bun scripts/seguridad/auditar-dependencias.mjs`, que a su vez ejecuta `bun audit --json`, cruza los avisos con `bun.lock` y aplica la política de la línea base.
 
 No compila, no hace lint, no ejecuta typecheck ni Playwright: esas comprobaciones siguen en `ci.yml`.
 
@@ -33,6 +33,12 @@ El reintento nunca cubre:
 - un error de autorización o de configuración.
 
 Si el segundo intento también falla, el job termina con código 2: no existe ninguna ruta que convierta un fallo de comunicación en un resultado limpio.
+
+## Cómo llega la aprobación
+
+El paso de revisión declara `LINEA_BASE_APROBADA` con la expresión `contains(github.event.pull_request.labels.*.name, 'linea-base-aprobada') && '1' || ''`. El script solo acepta el valor `1` (o `true`) y rechaza cualquier otro, incluido el vacío. El evento `labeled` está entre los disparadores del workflow, así que añadir la etiqueta relanza el job sin necesidad de un commit nuevo.
+
+La aprobación se asocia al Pull Request, no a un commit: antes de publicar cambios en la línea base hay que retirar la etiqueta y volver a añadirla después de revisarlos. La prueba `conexión entre el workflow y el script de revisión` vigila que la expresión, el evento `labeled` y el orden de los pasos sigan siendo los esperados.
 
 ## Permisos y aislamiento
 

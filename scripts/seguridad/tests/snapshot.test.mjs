@@ -116,10 +116,18 @@ describe("validación estructural", () => {
 describe("CLI del generador (sin envío)", () => {
   const dir = mkdtempSync(join(tmpdir(), "snapshot-"));
 
+  // Entorno local explícito: el generador debe comportarse igual dentro de
+  // GitHub Actions, así que las pruebas de este bloque eliminan las variables
+  // que lo identifican como CI. El rechazo en CI tiene sus propias pruebas.
+  const entornoLocal = { ...process.env };
+  delete entornoLocal.GITHUB_ACTIONS;
+  delete entornoLocal.GITHUB_STEP_SUMMARY;
+
   const ejecutar = (args) => {
     const resultado = Bun.spawnSync({
       cmd: ["bun", SCRIPT, "--sha", SHA, "--ref", REF, "--scanned", SCANNED, ...args],
       cwd: RAIZ,
+      env: entornoLocal,
       stdout: "pipe",
       stderr: "pipe",
     });

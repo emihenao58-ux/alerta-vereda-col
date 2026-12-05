@@ -13,6 +13,21 @@ const SCRIPT_REVISION = join(RAIZ, "scripts/seguridad/revisar-linea-base.mjs");
 const SCRIPT_SNAPSHOT = join(RAIZ, "scripts/seguridad/generar-snapshot.mjs");
 
 const leer = (nombre) => readFileSync(join(FIXTURES, nombre), "utf8");
+
+/**
+ * Entorno hermético para las pruebas de CLI: parte del entorno real, elimina las
+ * variables que identifican CI o aprueban la línea base y aplica solo los valores
+ * pedidos. Una variable vacía no basta, porque Bun puede conservar la del padre.
+ */
+function entornoAprobacion(aprobada, extra = {}, ruta) {
+  const entorno = { ...process.env };
+  delete entorno.GITHUB_STEP_SUMMARY;
+  delete entorno.GITHUB_ACTIONS;
+  delete entorno.LINEA_BASE_APROBADA;
+  if (aprobada !== undefined) entorno.LINEA_BASE_APROBADA = aprobada;
+  if (ruta) entorno.PATH = ruta;
+  return { ...entorno, ...extra };
+}
 const referencia = JSON.parse(leer("linea-base-referencia.json"));
 const clon = () => structuredClone(referencia);
 
@@ -146,7 +161,7 @@ exit 2
       ],
       cwd: RAIZ,
       // process.execPath evita que el propio CLI se lance con el `bun` falso del PATH.
-      env: { ...process.env, GITHUB_STEP_SUMMARY: "", PATH: `${carpeta}:${process.env.PATH}` },
+      env: entornoAprobacion(undefined, {}, `${carpeta}:${process.env.PATH}`),
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -257,7 +272,7 @@ describe("revisión de cambios de la línea base", () => {
       const resultado = Bun.spawnSync({
         cmd: ["bun", SCRIPT_REVISION, ...args],
         cwd: RAIZ,
-        env: { ...process.env, GITHUB_STEP_SUMMARY: "", LINEA_BASE_APROBADA: "" },
+        env: entornoAprobacion(),
         stdout: "pipe",
         stderr: "pipe",
       });
@@ -311,7 +326,7 @@ describe("revisión de cambios de la línea base", () => {
       const porVariable = Bun.spawnSync({
         cmd: ["bun", SCRIPT_REVISION, "--base-archivo", base, "--archivo", archivo],
         cwd: RAIZ,
-        env: { ...process.env, GITHUB_STEP_SUMMARY: "", LINEA_BASE_APROBADA: "1" },
+        env: entornoAprobacion("1"),
         stdout: "pipe",
         stderr: "pipe",
       });
@@ -346,7 +361,7 @@ describe("restricción de --permitir-rechazadas", () => {
     const resultado = Bun.spawnSync({
       cmd: ["bun", SCRIPT_SNAPSHOT, "--lock", join(FIXTURES, "lock-sintetico.lock"), ...args],
       cwd: RAIZ,
-      env: { ...process.env, ...env },
+      env: entornoAprobacion(undefined, env),
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -364,6 +379,45 @@ describe("restricción de --permitir-rechazadas", () => {
   });
 
   test("en local la bandera sigue disponible para diagnóstico: código 0", () => {
-    expect(ejecutar({ GITHUB_ACTIONS: "" }, ["--permitir-rechazadas"]).codigo).toBe(0);
+    expect(ejecutar({}, ["--permitir-rechazadas"]).codigo).toBe(0);
+  });
+});
+
+describe("conexión entre el workflow y el script de revisión", () => {
+  const workflow = Bun.YAML.parse(
+    readFileSync(join(RAIZ, ".github/workflows/security.yml"), "utf8"),
+  );
+  const pasos = workflow.jobs.seguridad.steps;
+  const pasoRevision = pasos.find((paso) => paso.name === "Revisar cambios de la línea base");
+  const pasoPruebas = pasos.find(
+    (paso) => paso.name === "Probar el mecanismo de seguridad (fixtures sintéticos)",
+  );
+
+  test("el evento labeled vuelve a ejecutar el job", () => {
+    expect(workflow.on.pull_request.types).toContain("labeled");
+  });
+
+  test("la aprobación llega como variable de entorno desde la etiqueta del PR", () => {
+    expect(pasoRevision).toBeDefined();
+    expect(pasoRevision.if).toContain("github.event_name == 'pull_request'");
+    expect(pasoRevision.env.LINEA_BASE_APROBADA).toContain("github.event.pull_request.labels");
+    expect(pasoRevision.env.LINEA_BASE_APROBADA).toContain("linea-base-aprobada");
+    expect(pasoRevision.env.LINEA_BASE_APROBADA).toContain("'1'");
+  });
+
+  test("la revisión compara con el punto de divergencia y usa el script del repositorio", () => {
+    expect(pasoRevision.run).toContain("git merge-base HEAD origin/main");
+    expect(pasoRevision.run).toContain("scripts/seguridad/revisar-linea-base.mjs");
+  });
+
+  test("las pruebas del mecanismo se ejecutan antes de la revisión, para que no dependan de la etiqueta", () => {
+    expect(pasos.indexOf(pasoPruebas)).toBeLessThan(pasos.indexOf(pasoRevision));
+  });
+
+  test("el job conserva permisos de solo lectura y acciones fijadas por SHA", () => {
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    for (const paso of pasos.filter((p) => p.uses)) {
+      expect(paso.uses).toMatch(/@[0-9a-f]{40}$/);
+    }
   });
 });
