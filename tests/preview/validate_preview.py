@@ -77,6 +77,21 @@ def check_isolation(page: Page, label: str) -> dict:
     return state
 
 
+def check_fail_closed_stub_calls(page: Page, label: str, expected_calls: int) -> dict:
+    """Comprueba intentos esperados al stub local; no permite conexiones a servicios reales."""
+    state = page.evaluate("() => window.__AV_PREVIEW_ISOLATION__ ?? null")
+    assert state is not None, f"{label}: falta el registro de aislamiento"
+    assert state["supabaseCalls"] == expected_calls, (
+        f"{label}: se esperaban {expected_calls} intentos al stub; registrados {state['supabaseCalls']}"
+    )
+    assert state["cspViolations"] == [], f"{label}: violaciones CSP = {state['cspViolations']}"
+    assert state["externalAttempts"] == [], f"{label}: intentos externos = {state['externalAttempts']}"
+    assert page.locator("html").get_attribute("data-preview-isolation") == "blocked-attempt", (
+        f"{label}: el stub no dejó constancia de que bloqueó el acceso"
+    )
+    return state
+
+
 def set_theme(page: Page, dark: bool) -> None:
     button = page.locator(".preview-theme-toggle")
     current = button.get_attribute("aria-pressed") == "true"
@@ -1309,10 +1324,10 @@ def run_public_category_feature_controls(browser: Browser) -> None:
     page.locator("#preview-context").select_option("superadmin")
     expect(page.locator(".preview-public-feature-fieldset")).to_have_count(0)
     expect(page.locator(".report-detail-admin-actions")).to_be_visible()
-    check_isolation(page, "controles de características ocultos en Superadmin")
+    check_isolation(page, "controles exclusivos de configuración pública del laboratorio")
     record_check(
-        "Controles nuevos aislados a Público",
-        "no se montan en Superadmin y la tarjeta administrativa existente permanece visible",
+        "Configuración Pública aislada en Superadmin",
+        "los controles exclusivos del escenario Público no se montan en Superadmin; la tarjeta administrativa de Avisos permanece visible",
     )
     context.close()
 
@@ -1386,6 +1401,175 @@ def run_public_category_feature_controls(browser: Browser) -> None:
         "estados explícitos de Emergencias, Vías y Servicios caben en 320 px con objetivos táctiles de al menos 44 px; Avisos sin controles",
     )
     mobile_context.close()
+
+
+def run_real_admin_verification_guards(browser: Browser) -> None:
+    categories = (
+        ("emergencia", "Emergencias"),
+        ("via", "Vías"),
+        ("servicio", "Servicios"),
+    )
+    devices = (
+        ("escritorio", {"width": 1366, "height": 1000}, False),
+        ("movil-320", {"width": 320, "height": 900}, True),
+    )
+
+    for category, label in categories:
+        for device, viewport, mobile in devices:
+            for dark in (False, True):
+                context = browser.new_context(
+                    viewport=viewport, is_mobile=mobile, has_touch=mobile
+                )
+                page = context.new_page()
+                track_page(page)
+                open_preview(page, BASE_URL + "?adminBridge=off")
+                page.locator("#preview-context").select_option("superadmin")
+                page.locator("#preview-category").select_option(category)
+                page.evaluate(
+                    "() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))"
+                )
+                set_theme(page, dark)
+
+                card = page.locator(".report-detail-admin-actions")
+                expect(card).to_be_visible()
+                expect(card.get_by_label("Nivel")).to_have_count(0)
+                expect(card.get_by_text("Estado de la emergencia · control temporal")).to_have_count(0)
+                verify_button = card.get_by_role("button", name="Verificar reporte")
+                expect(verify_button).to_be_disabled()
+                expect(verify_button).to_have_attribute(
+                    "aria-describedby", "report-detail-verification-blocked-help"
+                )
+
+                if category == "emergencia":
+                    concrete = card.locator(
+                        ".report-detail-admin-affects-option input[type=checkbox]"
+                    )
+                    special = card.locator(
+                        ".report-detail-admin-affects-special-option input[type=checkbox]"
+                    )
+                    concrete_checked = card.locator(
+                        ".report-detail-admin-affects-option input[type=checkbox]:checked"
+                    )
+                    special_checked = card.locator(
+                        ".report-detail-admin-affects-special-option input[type=checkbox]:checked"
+                    )
+                    expect(concrete).to_have_count(6)
+                    expect(special).to_have_count(2)
+                    assert concrete.evaluate_all(
+                        "elements => elements.every(element => !element.checked)"
+                    ), "las afectaciones reales simuladas deben iniciar vacías"
+                    assert special.evaluate_all(
+                        "elements => elements.every(element => !element.checked)"
+                    ), "los estados especiales deben iniciar vacíos"
+                    card.locator("#preview-affect-danos_materiales").check()
+                    card.locator("#preview-affect-personas_heridas").check()
+                    card.locator("#preview-affect-sin_afectaciones").check()
+                    expect(concrete_checked).to_have_count(0)
+                    expect(special_checked).to_have_count(1)
+                    card.locator("#preview-affect-personas_fallecidas").check()
+                    expect(special_checked).to_have_count(0)
+                    expect(concrete_checked).to_have_count(1)
+                elif category == "via":
+                    radios = card.locator('input[name="preview-via-condition"]')
+                    expect(radios).to_have_count(4)
+                    assert radios.evaluate_all(
+                        "elements => elements.every(element => element.required && !element.checked)"
+                    ), "la transitabilidad debe iniciar sin valor seleccionado"
+                    card.locator("#preview-via-condition-cerrada").check()
+                else:
+                    radios = card.locator('input[name="preview-service-condition"]')
+                    expect(radios).to_have_count(4)
+                    assert radios.evaluate_all(
+                        "elements => elements.every(element => element.required && !element.checked)"
+                    ), "el estado del Servicio debe iniciar sin valor seleccionado"
+                    card.locator("#preview-service-condition-intermitente").check()
+                    expect(card.get_by_text(
+                        "La clasificación original del Servicio no está disponible en este detalle; no se muestra ni se infiere."
+                    )).to_be_visible()
+                    expect(card.get_by_label("Tipo de servicio")).to_have_count(0)
+
+                expect(verify_button).to_be_disabled()
+                if mobile:
+                    verify_overflow(page, viewport["width"], f"revisión real de {label}/{device}/{dark}")
+
+                if (device == "escritorio" and not dark) or (
+                    category == "emergencia" and device == "movil-320" and dark
+                ):
+                    screenshot = OUTPUT_DIR / (
+                        f"superadmin-real-{category}-{device}-{'noche' if dark else 'dia'}.png"
+                    )
+                    card.screenshot(path=str(screenshot), animations="disabled")
+                else:
+                    screenshot = None
+
+                confirmations: list[str] = []
+                page.once(
+                    "dialog",
+                    lambda dialog: (confirmations.append(dialog.message), dialog.dismiss()),
+                )
+                verify_button.evaluate(
+                    "button => { button.disabled = false; button.click(); }"
+                )
+                assert confirmations == [], (
+                    f"{label}: activación programática no debe abrir confirmación ni llegar a la mutación; "
+                    f"confirmaciones={confirmations}"
+                )
+                check_isolation(page, f"verificación bloqueada/{category}/{device}/{dark}")
+                record_check(
+                    f"Bloqueo de verificación {label} · {device} · {'noche' if dark else 'día'}",
+                    "controles explícitos sin valores iniciales; verificación deshabilitada aun tras seleccionar; clic programático sin confirmación ni llamadas al stub"
+                    + (f"; captura {screenshot}" if screenshot else ""),
+                )
+                context.close()
+
+    notice_context = browser.new_context(viewport={"width": 1366, "height": 1000})
+    notice_page = notice_context.new_page()
+    track_page(notice_page)
+    open_preview(notice_page, BASE_URL + "?adminBridge=off")
+    notice_page.locator("#preview-context").select_option("superadmin")
+    notice_page.locator("#preview-category").select_option("aviso")
+    notice_card = notice_page.locator(".report-detail-admin-actions")
+    expect(notice_card.locator("fieldset")).to_have_count(0)
+    notice_verify = notice_card.get_by_role("button", name="Verificar reporte")
+    expect(notice_verify).to_be_enabled()
+    notice_dialogs: list[str] = []
+    notice_page.once(
+        "dialog",
+        lambda dialog: (notice_dialogs.append(dialog.message), dialog.accept()),
+    )
+    notice_verify.click()
+    assert notice_dialogs and "verificar y publicar" in notice_dialogs[0], notice_dialogs
+    check_fail_closed_stub_calls(notice_page, "verificación de Avisos", 1)
+
+    notice_card.get_by_role("button", name="Rechazar reporte").click()
+    rejection = notice_page.get_by_role("group", name="Formulario de rechazo")
+    reason = notice_page.get_by_label("Motivo del rechazo")
+    confirm_rejection = notice_page.get_by_role("button", name="Confirmar rechazo")
+    expect(rejection).to_be_visible()
+    expect(confirm_rejection).to_be_disabled()
+    reason.fill("   ")
+    expect(confirm_rejection).to_be_disabled()
+    reason.fill(" Motivo sintético validado ")
+    expect(confirm_rejection).to_be_enabled()
+    rejection_dialogs: list[str] = []
+    notice_page.once(
+        "dialog",
+        lambda dialog: (rejection_dialogs.append(dialog.message), dialog.accept()),
+    )
+    confirm_rejection.click()
+    assert rejection_dialogs and "rechazar este reporte" in rejection_dialogs[0], rejection_dialogs
+    expect(rejection).to_be_visible()
+    check_fail_closed_stub_calls(notice_page, "rechazo validado", 2)
+    notice_page.get_by_role("button", name="Cancelar").click()
+    expect(rejection).to_have_count(0)
+    expect(notice_card.get_by_role("button", name="Rechazar reporte")).to_be_focused()
+    expect(notice_page.get_by_label("Motivo del rechazo")).to_have_count(0)
+    check_fail_closed_stub_calls(notice_page, "rechazo cancelado", 2)
+    record_check(
+        "Avisos y rechazo en modo real simulado",
+        "Avisos y rechazo recorren sus adaptadores solo hasta el stub local fail-closed; el rechazo exige texto distinto de espacios y Cancelar limpia/restaura foco; cero conexiones externas",
+    )
+    notice_context.close()
 
 
 def run_admin_action_scenarios(browser: Browser) -> None:
@@ -1653,6 +1837,7 @@ def main() -> int:
                 run_transitability_and_impacts_preview(browser)
                 run_service_scenarios(browser)
                 run_public_category_feature_controls(browser)
+                run_real_admin_verification_guards(browser)
                 run_admin_action_scenarios(browser)
                 run_warning_and_contexts(browser)
                 run_external_block_probe(browser)
@@ -1667,6 +1852,7 @@ def main() -> int:
                 run_transitability_and_impacts_preview(browser)
                 run_service_scenarios(browser)
                 run_public_category_feature_controls(browser)
+                run_real_admin_verification_guards(browser)
                 run_admin_action_scenarios(browser)
                 run_warning_and_contexts(browser)
                 run_external_block_probe(browser)
