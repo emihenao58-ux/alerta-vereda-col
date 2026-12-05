@@ -1,0 +1,34 @@
+{
+  "esquema": 1,
+  "actualizada": "2026-12-05",
+  "nota": "Línea base de pruebas: cubre exactamente auditoria-vigente.json.",
+  "entradas": [
+    {
+      "ghsa": "GHSA-aaaa-1111-aaaa",
+      "paquete": "alfa",
+      "version": "1.0.0",
+      "severidad": "high",
+      "justificacion": "Aviso sintético de pruebas, aplazado para validar la política.",
+      "condicionRevision": "Revisar al actualizar alfa.",
+      "vence": "2027-03-31"
+    },
+    {
+      "ghsa": "GHSA-bbbb-2222-bbbb",
+      "paquete": "beta",
+      "version": "2.0.0",
+      "severidad": "moderate",
+      "justificacion": "Aviso sintético de pruebas, aplazado para validar la política.",
+      "condicionRevision": "Revisar al actualizar beta.",
+      "vence": "2027-03-31"
+    },
+    {
+      "ghsa": "GHSA-cccc-3333-cccc",
+      "paquete": "gamma",
+      "version": "0.9.0",
+      "severidad": "low",
+      "justificacion": "Aviso sintético de pruebas, aplazado para validar la política.",
+      "condicionRevision": "Revisar al actualizar gamma.",
+      "vence": "2027-03-31"
+    }
+  ]
+}

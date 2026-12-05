@@ -1,0 +1,25 @@
+{
+  "esquema": 1,
+  "actualizada": "2026-11-01",
+  "nota": "Línea base de referencia para las pruebas de revisión de cambios. No corresponde al proyecto real.",
+  "entradas": [
+    {
+      "ghsa": "ghsa-aaaa-1111-aaaa",
+      "paquete": "alfa",
+      "version": "1.0.0",
+      "severidad": "high",
+      "justificacion": "Excepción sintética de referencia con justificación suficientemente larga.",
+      "condicionRevision": "Revisar al actualizar alfa.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-bbbb-2222-bbbb",
+      "paquete": "beta",
+      "version": "2.0.0",
+      "severidad": "low",
+      "justificacion": "Excepción sintética de referencia que se resolverá al subir beta.",
+      "condicionRevision": "Retirar al subir beta.",
+      "vence": "2026-12-31"
+    }
+  ]
+}

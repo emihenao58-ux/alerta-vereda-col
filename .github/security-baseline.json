@@ -1,0 +1,367 @@
+{
+  "esquema": 1,
+  "actualizada": "2026-12-05",
+  "nota": "Línea base temporal de la Etapa 4.5b. Cada entrada declara una excepción con justificación, condición de revisión y vencimiento. No sustituye a la remediación: la Etapa 4.6 debe reducir el inventario.",
+  "entradas": [
+    {
+      "ghsa": "ghsa-ghv9-86vm-4v8m",
+      "paquete": "cross-spawn",
+      "version": "7.0.6",
+      "severidad": "critical",
+      "justificacion": "Dependencia de desarrollo (eslint). La inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local; no se ejecuta en el runtime desplegado.",
+      "condicionRevision": "Retirar la excepción al actualizar eslint o cross-spawn por encima de 7.1.0.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-p6vx-979v-rg4c",
+      "paquete": "seroval",
+      "version": "1.5.6",
+      "severidad": "critical",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-pqg4-j6r4-53mv",
+      "paquete": "shell-quote",
+      "version": "1.10.0",
+      "severidad": "critical",
+      "justificacion": "Cadena de herramientas de desarrollo (@tanstack/devtools-vite > launch-editor). No forma parte del artefacto desplegado; la explotación requiere ejecutar el servidor de desarrollo con entrada controlada.",
+      "condicionRevision": "Retirar al actualizar @tanstack/devtools-vite o vite.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-mh99-v99m-4gvg",
+      "paquete": "brace-expansion",
+      "version": "1.1.16",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-rgw5-rvv9-x895",
+      "paquete": "brace-expansion",
+      "version": "1.1.16",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-6j4f-fj2g-mc7p",
+      "paquete": "brace-expansion",
+      "version": "1.1.16",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-qhr7-859c-m2p7",
+      "paquete": "brace-expansion",
+      "version": "1.1.16",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-rgw5-rvv9-x895",
+      "paquete": "brace-expansion",
+      "version": "5.0.8",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-qhr7-859c-m2p7",
+      "paquete": "brace-expansion",
+      "version": "5.0.8",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-6j4f-fj2g-mc7p",
+      "paquete": "brace-expansion",
+      "version": "5.0.8",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-m6qr-m48x-3xhh",
+      "paquete": "cross-spawn",
+      "version": "7.0.6",
+      "severidad": "high",
+      "justificacion": "Dependencia de desarrollo (eslint). La inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local; no se ejecuta en el runtime desplegado.",
+      "condicionRevision": "Retirar la excepción al actualizar eslint o cross-spawn por encima de 7.1.0.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-w3gc-668g-rf8f",
+      "paquete": "cross-spawn",
+      "version": "7.0.6",
+      "severidad": "high",
+      "justificacion": "Dependencia de desarrollo (eslint). La inyección de comandos descrita requiere Windows y argumentos controlados por un atacante local; no se ejecuta en el runtime desplegado.",
+      "condicionRevision": "Retirar la excepción al actualizar eslint o cross-spawn por encima de 7.1.0.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-5p4m-2wfm-xmqj",
+      "paquete": "js-yaml",
+      "version": "4.3.0",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar js-yaml.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-2883-xcg3-v3hh",
+      "paquete": "js-yaml",
+      "version": "4.3.0",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar js-yaml.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-587h-7wmj-h5pm",
+      "paquete": "launch-editor",
+      "version": "2.14.1",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar launch-editor.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-2v37-7h3g-55p8",
+      "paquete": "nanoid",
+      "version": "3.3.16",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar nanoid.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-jp82-f5mq-hwhp",
+      "paquete": "seroval",
+      "version": "1.5.6",
+      "severidad": "high",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-97r2-qh9m-474h",
+      "paquete": "seroval",
+      "version": "1.5.6",
+      "severidad": "high",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-wp97-x4hv-qvhp",
+      "paquete": "seroval",
+      "version": "1.5.6",
+      "severidad": "high",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-7rv5-mrxv-xcr9",
+      "paquete": "seroval",
+      "version": "1.5.6",
+      "severidad": "high",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-68fv-2mgg-jv7q",
+      "paquete": "source-map-js",
+      "version": "1.2.1",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar source-map-js.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-587h-7wmj-h5pm",
+      "paquete": "vite",
+      "version": "8.2.0",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-37g9-w4hg-h9qr",
+      "paquete": "ws",
+      "version": "8.21.1",
+      "severidad": "high",
+      "justificacion": "P2: no explotable en el contexto actual o sin ruta de ataque demostrada (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar ws.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-mrhx-c7xc-m3w5",
+      "paquete": "zod",
+      "version": "3.25.76",
+      "severidad": "high",
+      "justificacion": "Dependencia de runtime. El agotamiento de memoria requiere validar colecciones sobredimensionadas con límites controlados por un atacante; no se ha demostrado una ruta alcanzable desde las pantallas actuales. Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta de ataque alcanzable.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-mrhx-c7xc-m3w5",
+      "paquete": "zod",
+      "version": "4.4.3",
+      "severidad": "high",
+      "justificacion": "Dependencia de runtime. El agotamiento de memoria requiere validar colecciones sobredimensionadas con límites controlados por un atacante; no se ha demostrado una ruta alcanzable desde las pantallas actuales. Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta de ataque alcanzable.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-mrhx-c7xc-m3w5",
+      "paquete": "zod",
+      "version": "4.6.5",
+      "severidad": "high",
+      "justificacion": "Dependencia de runtime. El agotamiento de memoria requiere validar colecciones sobredimensionadas con límites controlados por un atacante; no se ha demostrado una ruta alcanzable desde las pantallas actuales. Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta de ataque alcanzable.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-q2hr-2g5m-vwhr",
+      "paquete": "brace-expansion",
+      "version": "1.1.16",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-q2hr-2g5m-vwhr",
+      "paquete": "brace-expansion",
+      "version": "5.0.8",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar brace-expansion.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-698v-4r3x-3vcv",
+      "paquete": "launch-editor",
+      "version": "2.14.1",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar launch-editor.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-r825-w8mm-5pxw",
+      "paquete": "launch-editor",
+      "version": "2.14.1",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar launch-editor.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-g3hv-75wg-m249",
+      "paquete": "minimatch",
+      "version": "10.2.6",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar minimatch.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-c859-jr93-m5j4",
+      "paquete": "minimatch",
+      "version": "10.2.6",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar minimatch.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-9wx9-5pv9-3349",
+      "paquete": "seroval",
+      "version": "1.5.6",
+      "severidad": "moderate",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-f86p-h4j2-7qgj",
+      "paquete": "seroval",
+      "version": "1.6.8",
+      "severidad": "moderate",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-9wx9-5pv9-3349",
+      "paquete": "seroval",
+      "version": "1.6.8",
+      "severidad": "moderate",
+      "justificacion": "Copia 1.5.6 anidada en router-generator/router-plugin: se usa en la generación del build, no en el runtime SSR (que resuelve 1.6.8, fuera del rango afectado). Aplicabilidad pendiente de verificación en la Etapa 4.6.",
+      "condicionRevision": "Retirar al actualizar @tanstack/router-* a una versión que resuelva seroval >=1.6.2.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-rq7h-c2jc-7f22",
+      "paquete": "vite",
+      "version": "8.2.0",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-698v-4r3x-3vcv",
+      "paquete": "vite",
+      "version": "8.2.0",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-r825-w8mm-5pxw",
+      "paquete": "vite",
+      "version": "8.2.0",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-vfpm-58rq-9qcg",
+      "paquete": "vite",
+      "version": "8.2.0",
+      "severidad": "moderate",
+      "justificacion": "P2: severidad moderada, aplazado a la revisión de dependencias de la Etapa 4.6",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "vence": "2026-12-31"
+    },
+    {
+      "ghsa": "ghsa-9jrq-w75r-8gcw",
+      "paquete": "vite",
+      "version": "8.2.0",
+      "severidad": "low",
+      "justificacion": "P3: impacto bajo o ruta no alcanzable (Etapa 4.3)",
+      "condicionRevision": "Revisar en la Etapa 4.6 o al actualizar vite.",
+      "vence": "2026-12-31"
+    }
+  ]
+}

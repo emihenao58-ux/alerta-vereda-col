@@ -1,0 +1,84 @@
+# Dependabot para AlertaVereda (propuesta de la Etapa 4.5b).
+#
+# Decisiones y limitaciones documentadas en docs/seguridad/02-dependabot-bun.md.
+# Resumen:
+#   - Solo actualizaciones de VERSION, nunca automáticas de versión mayor.
+#   - Las actualizaciones de SEGURIDAD de Bun no están soportadas por GitHub;
+#     este archivo no las habilita ni las arregla.
+#   - Sin fusión automática: cada PR requiere revisión humana y pasar
+#     calidad, e2e y el entorno Preview del ruleset proteger-main.
+#   - Un único gestor de paquetes: no se generan package-lock.json,
+#     yarn.lock ni pnpm-lock.yaml.
+#
+# Notas de compatibilidad (referencia oficial de opciones):
+#   - interval: monthly se ejecuta el día 1 de cada mes; "day" solo aplica a weekly.
+#   - dependency-type dentro de groups no está soportado para bun: los grupos
+#     se definen solo por patrones y niveles de versión.
+#   - applies-to: version-updates es el valor por defecto; se declara de forma
+#     explícita para dejar claro que no agrupa actualizaciones de seguridad.
+
+version: 2
+updates:
+  - package-ecosystem: "bun"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "06:00"
+      timezone: "America/Bogota"
+    open-pull-requests-limit: 3
+    # Agrupación lógica de actualizaciones de VERSIÓN (no de seguridad).
+    # Si una dependencia coincide con varios grupos, gana el primero.
+    groups:
+      tanstack:
+        applies-to: "version-updates"
+        patterns:
+          - "@tanstack/*"
+        update-types:
+          - "minor"
+          - "patch"
+      supabase:
+        applies-to: "version-updates"
+        patterns:
+          - "@supabase/*"
+        update-types:
+          - "minor"
+          - "patch"
+      herramientas-calidad:
+        applies-to: "version-updates"
+        patterns:
+          - "eslint"
+          - "eslint-*"
+          - "@eslint/*"
+          - "typescript-eslint"
+          - "@typescript-eslint/*"
+          - "prettier"
+          - "typescript"
+        update-types:
+          - "minor"
+          - "patch"
+    # Ninguna versión mayor se actualiza automáticamente: requiere una
+    # decisión explícita y un PR manual.
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+      time: "06:00"
+      timezone: "America/Bogota"
+    open-pull-requests-limit: 2
+    groups:
+      acciones-ci:
+        applies-to: "version-updates"
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"

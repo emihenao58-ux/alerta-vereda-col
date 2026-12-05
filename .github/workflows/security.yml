@@ -1,0 +1,76 @@
+# Job de seguridad de AlertaVereda (Etapa 4.5b).
+#
+# Independiente de ci.yml: no compila, no ejecuta lint, typecheck ni Playwright.
+# Solo lee el lockfile y consulta el auditor de Bun; no instala dependencias.
+# No es una comprobación obligatoria del ruleset (se valorará en la Etapa 4.7).
+#
+# Política y operación: docs/seguridad/01-job-seguridad.md.
+#
+# En Pull Requests, un cambio de la línea base que añada excepciones o amplíe
+# las existentes (severidad o vencimiento) exige la etiqueta
+# `linea-base-aprobada`, que un mantenedor añade tras revisarlas.
+
+name: seguridad
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+  schedule:
+    # Lunes 11:17 UTC = 06:17 America/Bogota. La auditoría consulta avisos
+    # publicados después del último push.
+    - cron: "17 11 * * 1"
+
+# Mínimo privilegio: el job solo necesita leer el repositorio.
+permissions:
+  contents: read
+
+# Una ejecución por PR (o por rama en push a main); las nuevas cancelan las
+# anteriores del mismo contexto y nunca las de otro PR.
+concurrency:
+  group: seguridad-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seguridad:
+    name: seguridad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Verificar la versión de Bun
+        run: |
+          set -euo pipefail
+          bun --version
+          test "$(bun --version)" = "1.4.5"
+
+      # Impide que un PR introduzca una vulnerabilidad y su excepción a la vez.
+      # Las excepciones eliminadas (resueltas) no requieren aprobación.
+      - name: Revisar cambios de la línea base
+        if: github.event_name == 'pull_request'
+        env:
+          LINEA_BASE_APROBADA: ${{ contains(github.event.pull_request.labels.*.name, 'linea-base-aprobada') && '1' || '' }}
+        run: |
+          set -euo pipefail
+          base="$(git merge-base HEAD origin/main)"
+          bun scripts/seguridad/revisar-linea-base.mjs --ref "$base"
+
+      # Sin "bun install": bun audit lee bun.lock y no necesita node_modules.
+      # Así el job no ejecuta código de dependencias.
+      - name: Auditar dependencias contra la línea base
+        run: bun scripts/seguridad/auditar-dependencias.mjs
+
+      - name: Probar el mecanismo de seguridad (fixtures sintéticos)
+        run: bun test scripts/seguridad/tests

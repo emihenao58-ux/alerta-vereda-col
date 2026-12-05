@@ -1,0 +1,24 @@
+{
+  "alfa": [
+    {
+      "id": 1001,
+      "url": "https://github.com/advisories/GHSA-aaaa-1111-aaaa",
+      "title": "Alfa: aviso de prueba vigente",
+      "severity": "high",
+      "vulnerable_versions": ">=1.0.0 <1.1.0",
+      "cwe": ["CWE-79"],
+      "cvss": { "score": 7.5, "vectorString": null }
+    }
+  ],
+  "@scope/paquete": [
+    {
+      "id": 1004,
+      "url": "https://github.com/advisories/GHSA-dddd-4444-dddd",
+      "title": "Paquete con scope: aviso nuevo no contemplado",
+      "severity": "critical",
+      "vulnerable_versions": ">=3.0.0 <3.2.0",
+      "cwe": ["CWE-78"],
+      "cvss": { "score": 9.8, "vectorString": null }
+    }
+  ]
+}
