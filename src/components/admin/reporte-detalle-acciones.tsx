@@ -13,7 +13,6 @@ import {
 import { adminPreviewBridge, type AdminPreviewComment } from "@/lib/admin-preview-bridge";
 import { useAuth } from "@/hooks/use-auth";
 import {
-  ESTADOS_SERVICIO_CONTRATO_ACTUAL,
   ESTADOS_SERVICIO_PREVIEW,
   AFECTACIONES_PREVIEW,
   ESTADOS_VIA_PREVIEW,
@@ -24,18 +23,19 @@ import {
   type EstadoServicioPreview,
   type EstadoViaPreview,
 } from "@/lib/reporte-presentacion-preview";
-import {
-  LABEL_SEVERIDAD,
-  LABEL_TIPO_SERVICIO,
-  type ResultadoCierre,
-  type Severidad,
-  type TipoServicio,
-} from "@/lib/alerta";
+import { type ResultadoCierre, type Severidad, type TipoServicio } from "@/lib/alerta";
 import type { EstadoPublico } from "@/lib/reportes-publicos";
 import "@/components/admin/reporte-detalle-acciones.css";
 
 type EstadoEmergencia = "Activa" | "En observación";
 type EstadoServicio = EstadoServicioContratoActual;
+
+const MENSAJE_VERIFICACION_BLOQUEADA =
+  "La verificación real de Emergencias, Vías y Servicios está temporalmente deshabilitada hasta completar contratos backend que puedan guardar estos datos sin pérdida ni clasificación silenciosa.";
+
+function requiereContratoBackend(categoria: string) {
+  return categoria === "emergencia" || categoria === "via" || categoria === "servicio";
+}
 
 async function invalidarVistasAdmin(queryClient: ReturnType<typeof useQueryClient>) {
   await Promise.all([
@@ -61,7 +61,7 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
   const navigate = useNavigate();
   const [motivo, setMotivo] = useState("");
   const [rechazoAbierto, setRechazoAbierto] = useState(false);
-  const [nivel, setNivel] = useState<Severidad>(nivelInicial(reporte.nivel));
+  const nivel = nivelInicial(reporte.nivel);
   const [estadoViaPreview, setEstadoViaPreview] = useState<EstadoViaPreview | "">("");
   const [afectacionesPreview, setAfectacionesPreview] = useState<AfectacionPreview[]>([]);
   const [estadoAfectacionesPreview, setEstadoAfectacionesPreview] =
@@ -97,6 +97,9 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
 
   const verificar = useMutation({
     mutationFn: async () => {
+      if (!adminPreviewBridge.enabled && requiereContratoBackend(reporte.categoria)) {
+        throw new Error(MENSAJE_VERIFICACION_BLOQUEADA);
+      }
       if (adminPreviewBridge.enabled) {
         const simulado = await adminPreviewBridge.verifyReport({
           id: reporte.id,
@@ -166,12 +169,18 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
   if (!esSuperadmin || reporte.estado !== "pendiente") return null;
 
   const ocupado = verificar.isPending || rechazar.isPending;
-  const faltanDatosParaVerificar = adminPreviewBridge.enabled
-    ? (reporte.categoria === "via" && !estadoViaPreview) ||
-      (reporte.categoria === "servicio" && !estadoServicioPreview)
-    : (reporte.categoria === "emergencia" && !estadoEmergencia) ||
-      (reporte.categoria === "servicio" && (!estadoServicio || !tipoServicio));
+  const verificacionBloqueadaReal =
+    !adminPreviewBridge.enabled && requiereContratoBackend(reporte.categoria);
+  const faltanDatosParaVerificar =
+    verificacionBloqueadaReal ||
+    (adminPreviewBridge.enabled &&
+      ((reporte.categoria === "via" && !estadoViaPreview) ||
+        (reporte.categoria === "servicio" && !estadoServicioPreview)));
   const confirmarVerificacion = () => {
+    if (verificacionBloqueadaReal) {
+      toast.error(MENSAJE_VERIFICACION_BLOQUEADA);
+      return;
+    }
     if (faltanDatosParaVerificar) {
       toast.error("Completa las selecciones explícitas antes de verificar.");
       return;
@@ -214,30 +223,21 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
           RPC.
         </p>
       )}
-      {!adminPreviewBridge.enabled && reporte.categoria === "via" && (
-        <>
-          <label className="report-detail-admin-field">
-            <span>Nivel</span>
-            <select value={nivel} onChange={(event) => setNivel(event.target.value as Severidad)}>
-              {(Object.keys(LABEL_SEVERIDAD) as Severidad[]).map((opcion) => (
-                <option key={opcion} value={opcion}>
-                  {LABEL_SEVERIDAD[opcion]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="report-detail-admin-help">
-            Control temporal basado en el nivel legado; no equivale a una condición de
-            transitabilidad confirmada y queda pendiente de sustitución.
-          </p>
-        </>
+      {verificacionBloqueadaReal && (
+        <p
+          id="report-detail-verification-blocked-help"
+          className="report-detail-admin-help"
+          role="note"
+        >
+          Las selecciones son solo de presentación y no se guardan. La verificación de esta
+          categoría permanece deshabilitada hasta que exista un contrato compatible.
+        </p>
       )}
-      {adminPreviewBridge.enabled && reporte.categoria === "via" && (
+      {reporte.categoria === "via" && (
         <fieldset className="report-detail-admin-field report-detail-admin-radio-group">
           <legend>Condición de transitabilidad</legend>
           <p className="report-detail-admin-choice-note">
-            Elige una opción para la simulación. «Sin confirmar» es una selección explícita, no un
-            valor asignado automáticamente.
+            Elige una condición explícita. «Sin confirmar» no se asigna automáticamente.
           </p>
           <div className="report-detail-admin-choice-grid">
             {ESTADOS_VIA_PREVIEW.map(({ value, label, Icon }) => (
@@ -258,7 +258,7 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
           </div>
         </fieldset>
       )}
-      {adminPreviewBridge.enabled && reporte.categoria === "emergencia" && (
+      {reporte.categoria === "emergencia" && (
         <fieldset className="report-detail-admin-field report-detail-admin-affects">
           <legend>Afectaciones confirmadas</legend>
           <p className="report-detail-admin-affects-note">
@@ -307,93 +307,32 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
           </div>
         </fieldset>
       )}
-      {!adminPreviewBridge.enabled && reporte.categoria === "emergencia" && (
-        <>
-          <label className="report-detail-admin-field">
-            <span>Estado de la emergencia · control temporal</span>
-            <select
-              value={estadoEmergencia}
-              required
-              onChange={(event) => setEstadoEmergencia(event.target.value as EstadoEmergencia | "")}
-            >
-              <option value="">Selecciona un estado requerido por la operación actual</option>
-              <option value="Activa">Activa</option>
-              <option value="En observación">En observación</option>
-            </select>
-          </label>
-          <p className="report-detail-admin-help">
-            Dependencia temporal de aprobar_reporte; pendiente de retirar cuando el contrato deje de
-            exigir este parámetro.
-          </p>
-        </>
-      )}
       {reporte.categoria === "servicio" && (
         <div className="report-detail-admin-field-grid">
-          {!adminPreviewBridge.enabled && (
-            <label className="report-detail-admin-field">
-              <span>Tipo de servicio · control temporal</span>
-              <select
-                value={tipoServicio}
-                required
-                onChange={(event) => setTipoServicio(event.target.value as TipoServicio | "")}
-              >
-                <option value="">Selecciona un tipo requerido por la operación actual</option>
-                {(Object.keys(LABEL_TIPO_SERVICIO) as TipoServicio[]).map((opcion) => (
-                  <option key={opcion} value={opcion}>
-                    {LABEL_TIPO_SERVICIO[opcion]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {adminPreviewBridge.enabled ? (
-            <fieldset className="report-detail-admin-field report-detail-admin-radio-group">
-              <legend>Estado del servicio</legend>
-              <div className="report-detail-admin-choice-grid">
-                {ESTADOS_SERVICIO_PREVIEW.map(({ value, label, Icon }) => (
-                  <label className="report-detail-admin-choice" key={value}>
-                    <input
-                      id={`preview-service-condition-${value.toLowerCase()}`}
-                      type="radio"
-                      name="preview-service-condition"
-                      value={value}
-                      required
-                      checked={estadoServicioPreview === value}
-                      onChange={() => setEstadoServicioPreview(value)}
-                    />
-                    <Icon size={18} aria-hidden="true" />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ) : (
-            <fieldset className="report-detail-admin-field report-detail-admin-radio-group">
-              <legend>Estado del servicio</legend>
-              <div className="report-detail-admin-choice-grid">
-                {ESTADOS_SERVICIO_CONTRATO_ACTUAL.map(({ value, label, Icon }) => (
-                  <label className="report-detail-admin-choice" key={value}>
-                    <input
-                      id={`service-condition-${value.toLowerCase()}`}
-                      type="radio"
-                      name="service-condition"
-                      value={value}
-                      required
-                      checked={estadoServicio === value}
-                      onChange={() => setEstadoServicio(value)}
-                    />
-                    <Icon size={18} aria-hidden="true" />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
+          <fieldset className="report-detail-admin-field report-detail-admin-radio-group">
+            <legend>Estado del servicio</legend>
+            <div className="report-detail-admin-choice-grid">
+              {ESTADOS_SERVICIO_PREVIEW.map(({ value, label, Icon }) => (
+                <label className="report-detail-admin-choice" key={value}>
+                  <input
+                    id={`preview-service-condition-${value.toLowerCase()}`}
+                    type="radio"
+                    name="preview-service-condition"
+                    value={value}
+                    required
+                    checked={estadoServicioPreview === value}
+                    onChange={() => setEstadoServicioPreview(value)}
+                  />
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           {!adminPreviewBridge.enabled && (
             <p className="report-detail-admin-help">
-              Deuda técnica: el detalle pendiente no trae el tipo original y los catálogos público y
-              RPC no coinciden. No se asigna un tipo por defecto; el selector se conserva solo por
-              compatibilidad.
+              La clasificación original del Servicio no está disponible en este detalle; no se
+              muestra ni se infiere.
             </p>
           )}
         </div>
@@ -405,6 +344,9 @@ export function ReportePendienteAcciones({ reporte }: { reporte: AdminReportDeta
             className="admin-primary-action"
             onClick={confirmarVerificacion}
             disabled={ocupado || faltanDatosParaVerificar}
+            aria-describedby={
+              verificacionBloqueadaReal ? "report-detail-verification-blocked-help" : undefined
+            }
           >
             {verificar.isPending ? "Verificando…" : "Verificar reporte"}
           </button>
