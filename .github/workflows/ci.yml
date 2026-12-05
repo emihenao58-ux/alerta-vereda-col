@@ -1,15 +1,27 @@
 # Integración continua de AlertaVereda.
 #
 # Alcance: verificación de calidad técnica (ESLint, TypeScript, compilación y
-# pruebas unitarias) en Pull Requests dirigidos a `main` y en cambios ya
-# integrados en `main`. No despliega, no publica artefactos y no usa secretos.
+# pruebas unitarias) y pruebas de extremo a extremo con Playwright, en Pull
+# Requests dirigidos a `main` y en cambios ya integrados en `main`. No
+# despliega y no usa secretos.
 #
-# Aislamiento: este workflow aplica aislamiento de CONFIGURACIÓN mediante
-# variables de Supabase ficticias, que prevalecen sobre el .env versionado.
-# NO implementa ningún bloqueo de red: no hace peticiones a Supabase y sus
-# pasos son compilación y pruebas unitarias sin acceso a red. El aislamiento de
-# red (espacio de nombres sin egreso) se utilizó únicamente para la validación
-# local y no forma parte de la CI.
+# Dos jobs independientes que corren en paralelo:
+#   - `calidad`: lint, tipos, compilación, aislamiento de configuración y las
+#     pruebas unitarias existentes.
+#   - `e2e`: Playwright contra un servidor de desarrollo local con Supabase
+#     simulado. Solo sube evidencias (capturas, vídeos, trazas, informes) si
+#     la ejecución falla, incluidos los resultados inestables.
+#
+# Aislamiento del job `e2e` (tres capas, todas de CONFIGURACIÓN y navegador):
+#   1. Variables de Supabase ficticias que prevalecen sobre el .env versionado.
+#   2. Supabase simulado en 127.0.0.1:4318 mediante intercepción del navegador;
+#      las peticiones a cualquier otro origen se abortan y hacen fallar la
+#      prueba, y los WebSocket no autorizados se cierran.
+#   3. Sumidero local que detecta cualquier petición del servidor de render que
+#      no haya pasado por el navegador.
+# El workflow NO implementa un bloqueo de egreso a nivel de sistema operativo:
+# el espacio de nombres de red se usó solo en la validación local (ver el
+# informe de la Etapa 3.3) y no forma parte de la CI.
 #
 # Versiones fijadas deliberadamente:
 #   - Runner: ubuntu-24.04 (imagen estándar alojada por GitHub, sin coste en
@@ -22,6 +34,7 @@
 #   - actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        # v7.0.1
 #   - actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1      # v7.1.0
 #   - oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6       # v2.2.0
+#   - actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 
 name: CI
 
@@ -207,3 +220,80 @@ jobs:
 
       - name: Pruebas de paginación administrativa
         run: bun run test:admin-pagination
+
+  # Pruebas de extremo a extremo con Playwright. Independiente de `calidad`:
+  # corre en paralelo, no la bloquea ni depende de ella.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-24.04
+    # globalTimeout de Playwright = 15 min. El margen cubre instalación de
+    # dependencias, navegador y la subida de evidencias.
+    timeout-minutes: 25
+    permissions:
+      # Solo lectura del repositorio: no se publica nada ni se comenta el PR.
+      contents: read
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.4
+          package-manager-cache: false
+
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Verificar versiones del entorno
+        run: |
+          set -euo pipefail
+          node --version
+          bun --version
+          test "$(node --version)" = "v22.23.4"
+          test "$(bun --version)" = "1.4.5"
+
+      - name: Instalar dependencias con el lockfile congelado
+        run: bun install --frozen-lockfile
+
+      - name: Verificar que el lockfile y package.json no cambiaron
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- package.json bun.lock
+
+      - name: Instalar Chromium headless para las pruebas
+        # Solo el binario headless: las pruebas de CI no abren ventana. Sin
+        # caché de navegadores en esta primera versión (se mide el rendimiento
+        # real antes de optimizar).
+        run: bun run test:e2e:install:ci
+
+      - name: TypeScript de las pruebas de extremo a extremo
+        run: bun run typecheck:e2e
+
+      - name: Pruebas de extremo a extremo
+        # CI=true ya viene del bloque `env` global: activa 1 worker, 1 reintento,
+        # failOnFlakyTests y forbidOnly. El servidor de desarrollo y el sumidero
+        # los arranca Playwright con variables ficticias (ver
+        # playwright.config.ts).
+        run: bun run test:e2e
+
+      - name: Subir evidencias de fallos
+        # `failure()` cubre también los resultados inestables, porque
+        # failOnFlakyTests convierte una ejecución flaky en fallo del job.
+        # Deliberadamente NO se usa `always()`: las ejecuciones correctas no
+        # suben artefactos.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evidencias-e2e
+          # Capturas, vídeos y trazas de los intentos fallidos (retain-on-failure
+          # / only-on-failure), informe HTML e informe JUnit.
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
