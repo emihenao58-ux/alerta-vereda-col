@@ -1,0 +1,77 @@
+{
+  "generado": "2026-12-04",
+  "notas": [
+    "Cada entrada documenta una violación preexistente detectada por axe-core, con las rutas afectadas, cuántos elementos había por ruta y el motivo.",
+    "La comparación es por ruta y por cantidad: un elemento nuevo con la misma regla y la misma clase también hace fallar la prueba.",
+    "Solo deben registrarse hallazgos que ya existían antes de esta infraestructura y que requieren una decisión de diseño o contenido.",
+    "No se desactiva ninguna regla de axe ni se excluyen selectores. Cualquier hallazgo que no figure aquí hace fallar la prueba.",
+    "Deuda técnica registrada para una tarea de accesibilidad independiente: ver docs/pendientes/accesibilidad-linea-base.md."
+  ],
+  "alcance": "Reglas wcag2a, wcag2aa, wcag21a y wcag21aa; rutas /, /reportes y /reportes/todos; todos los proyectos (resoluciones) configurados.",
+  "violaciones": [
+    {
+      "regla": "label-content-name-mismatch",
+      "selector": ".app-emergency-link",
+      "gravedad": "serious",
+      "rutas": ["/", "/reportes", "/reportes/todos"],
+      "cantidad": 1,
+      "motivo": "Enlace «tel:123» del encabezado (src/components/app-shell.tsx:51-55): su aria-label «Llamar a la línea de emergencias 123» no contiene el texto visible «Línea de emergencias» + «123». Preexistente en todas las rutas con AppShell. Corrección pendiente: usar «Línea de emergencias 123» como nombre accesible (tarea de accesibilidad independiente)."
+    },
+    {
+      "regla": "label-content-name-mismatch",
+      "selector": ".app-report-fab",
+      "gravedad": "serious",
+      "rutas": ["/reportes", "/reportes/todos"],
+      "cantidad": 1,
+      "motivo": "Botón flotante «Reportar» (src/components/app-shell.tsx:74-78): su aria-label «Crear un reporte» no incluye el texto visible «Reportar». Corrección pendiente: nombrarlo «Reportar» (tarea de accesibilidad independiente)."
+    },
+    {
+      "regla": "color-contrast",
+      "selector": "a[href$=\"emergencias\"] > .inicio-category-card-inner > span:nth-child(2) > small",
+      "gravedad": "serious",
+      "rutas": ["/reportes"],
+      "cantidad": 1,
+      "motivo": "Texto secundario de la tarjeta «Emergencias» en /reportes; no alcanza 4,5:1 sobre el fondo de la tarjeta. Preexistente del rediseño aprobado. Corrección pendiente: oscurecer el texto o aclarar el fondo, validando el resultado con diseño."
+    },
+    {
+      "regla": "color-contrast",
+      "selector": "a[href$=\"vias\"] > .inicio-category-card-inner > span:nth-child(2) > small",
+      "gravedad": "serious",
+      "rutas": ["/reportes"],
+      "cantidad": 1,
+      "motivo": "Mismo texto secundario en la tarjeta «Vías» de /reportes. Preexistente. Misma corrección pendiente que la tarjeta «Emergencias»."
+    },
+    {
+      "regla": "color-contrast",
+      "selector": "a[href$=\"servicios\"] > .inicio-category-card-inner > span:nth-child(2) > small",
+      "gravedad": "serious",
+      "rutas": ["/reportes"],
+      "cantidad": 1,
+      "motivo": "Mismo texto secundario en la tarjeta «Servicios» de /reportes. Preexistente. Misma corrección pendiente que la tarjeta «Emergencias»."
+    },
+    {
+      "regla": "color-contrast",
+      "selector": "article[data-categoria=\"aviso\"] > .reporte-card-publico-body > .reporte-card-publico-topline > .reporte-estado-chip-verificado_activo.reporte-estado-chip",
+      "gravedad": "serious",
+      "rutas": ["/reportes/todos"],
+      "cantidad": 1,
+      "motivo": "Distintivo «Verificado y activo» de la tarjeta de aviso en /reportes/todos; texto por debajo de 4,5:1. Preexistente del rediseño de tarjetas. Corrección pendiente: ajustar color de texto o fondo del chip, validando el resultado con diseño."
+    },
+    {
+      "regla": "color-contrast",
+      "selector": "article[data-categoria=\"via\"] > .reporte-card-publico-body > .reporte-card-publico-topline > .reporte-estado-chip-verificado_activo.reporte-estado-chip",
+      "gravedad": "serious",
+      "rutas": ["/reportes/todos"],
+      "cantidad": 1,
+      "motivo": "Mismo distintivo «Verificado y activo» en la tarjeta de «Vías» de /reportes/todos. Preexistente. Misma corrección pendiente."
+    },
+    {
+      "regla": "color-contrast",
+      "selector": ".reporte-estado-chip-en_atencion",
+      "gravedad": "serious",
+      "rutas": ["/reportes/todos"],
+      "cantidad": 1,
+      "motivo": "Distintivo «En atención» de la emergencia en /reportes/todos; texto por debajo de 4,5:1. Preexistente. Corrección pendiente: ajustar color de texto o fondo del chip, validando el resultado con diseño."
+    }
+  ]
+}

@@ -36,5 +36,21 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // Las pruebas de Playwright y su configuración se ejecutan en Node,
+    // aunque el gestor de paquetes del proyecto sea Bun.
+    files: ["e2e/**/*.ts", "playwright.config.ts"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+    rules: {
+      // Playwright exige `({}, testInfo)` para usar testInfo sin declarar
+      // fixtures; el patrón vacío es obligatorio, no un descuido.
+      "no-empty-pattern": "off",
+    },
+  },
   eslintPluginPrettier,
 );

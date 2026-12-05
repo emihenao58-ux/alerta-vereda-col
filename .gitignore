@@ -36,3 +36,9 @@ supabase/.temp/
 
 # Local backup files
 *.backup
+
+# Playwright: artefactos de ejecución y registro del sumidero local
+test-results
+playwright-report
+blob-report
+e2e/.salida/
