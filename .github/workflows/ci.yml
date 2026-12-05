@@ -43,15 +43,6 @@ on:
     branches: [main]
   push:
     branches: [main]
-  # TEMPORAL (Etapa 3.3d, medición de rendimiento): disparo manual para probar
-  # distintos números de workers sobre esta rama. Se elimina al cerrar la
-  # medición.
-  workflow_dispatch:
-    inputs:
-      workers:
-        description: "Workers de Playwright para esta medición (por defecto 1)"
-        required: false
-        default: "1"
 
 # Mínimo privilegio: el workflow solo necesita leer el repositorio.
 permissions:
@@ -288,29 +279,7 @@ jobs:
         # failOnFlakyTests y forbidOnly. El servidor de desarrollo y el sumidero
         # los arranca Playwright con variables ficticias (ver
         # playwright.config.ts).
-        #
-        # TEMPORAL (Etapa 3.3d): el número de workers se puede sobrescribir con
-        # el parámetro `workers` del disparo manual para medir rendimiento; en
-        # eventos normales vale 1, igual que playwright.config.ts.
-        env:
-          WORKERS: ${{ inputs.workers || '1' }}
-        run: |
-          set -uo pipefail
-          echo "nproc=$(nproc)"
-          # Muestreo temporal de carga y memoria cada 2 s durante la suite.
-          ( while true; do
-              printf '%s %s %s\n' "$(date +%s)" \
-                "$(awk '{print $1}' /proc/loadavg)" \
-                "$(free -m | awk '/^Mem:/{print $3"/"$2}')"
-              sleep 2
-            done ) > /tmp/muestreo.txt 2>&1 &
-          muestreador=$!
-          bun run test:e2e --workers="$WORKERS"
-          resultado=$?
-          kill "$muestreador" 2>/dev/null || true
-          awk '{ n++; if ($2+0 > carga) carga=$2+0; split($3, m, "/"); if (m[1]+0 > mem) mem=m[1]+0 }
-               END { printf "MUESTREO n=%d carga_max=%.2f memoria_pico_MiB=%d\n", n, carga, mem }' /tmp/muestreo.txt
-          exit "$resultado"
+        run: bun run test:e2e
 
       - name: Subir evidencias de fallos
         # `failure()` cubre también los resultados inestables, porque
