@@ -11,6 +11,10 @@ const RAIZ = join(import.meta.dir, "..", "..", "..");
 const SCRIPT_AUDITORIA = join(RAIZ, "scripts/seguridad/auditar-dependencias.mjs");
 const SCRIPT_REVISION = join(RAIZ, "scripts/seguridad/revisar-linea-base.mjs");
 const SCRIPT_SNAPSHOT = join(RAIZ, "scripts/seguridad/generar-snapshot.mjs");
+// En CI el checkout está en detached HEAD: el generador no puede deducir el
+// commit ni la referencia, así que las pruebas los fijan igual que el workflow.
+const SHA = "069f163997adb5db5f4bf8b2c971d88bce2481e3";
+const REF = "refs/heads/prueba-local";
 
 const leer = (nombre) => readFileSync(join(FIXTURES, nombre), "utf8");
 
@@ -359,7 +363,17 @@ describe("revisión de cambios de la línea base", () => {
 describe("restricción de --permitir-rechazadas", () => {
   const ejecutar = (env, args = []) => {
     const resultado = Bun.spawnSync({
-      cmd: ["bun", SCRIPT_SNAPSHOT, "--lock", join(FIXTURES, "lock-sintetico.lock"), ...args],
+      cmd: [
+        "bun",
+        SCRIPT_SNAPSHOT,
+        "--lock",
+        join(FIXTURES, "lock-sintetico.lock"),
+        "--sha",
+        SHA,
+        "--ref",
+        REF,
+        ...args,
+      ],
       cwd: RAIZ,
       env: entornoAprobacion(undefined, env),
       stdout: "pipe",
