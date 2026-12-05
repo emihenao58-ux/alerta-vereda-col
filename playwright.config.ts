@@ -50,8 +50,12 @@ export default defineConfig({
   testDir: "./e2e/specs",
   outputDir: "./test-results",
   fullyParallel: true,
-  // Un solo worker en CI, como recomienda la documentación de Playwright.
-  ...(process.env["CI"] ? { workers: 1 } : {}),
+  // Tres workers en CI. Decisión basada en medición real en el runner
+  // (Etapa 3.3d): 3 workers bajaron la suite de 372 s a 145-177 s (mediana
+  // 156 s) en cuatro ejecuciones verdes, con carga máxima de 7,9 sobre 4
+  // núcleos; 4 workers no ganaron tiempo y saturaron el runner (carga 9,4).
+  // Fuera de CI se mantiene el valor por defecto de Playwright.
+  ...(process.env["CI"] ? { workers: 3 } : {}),
   retries: process.env["CI"] ? 1 : 0,
   // Un fallo que solo pasa tras reintento no debe aprobar la ejecución.
   failOnFlakyTests: Boolean(process.env["CI"]),
