@@ -1,0 +1,10 @@
+{
+  "alfa": [
+    {
+      "id": 1001,
+      "url": "https://github.com/advisories/GHSA-aaaa-1111-aaaa",
+      "title": "Aviso sin campo severity",
+      "vulnerable_versions": ">=1.0.0 <1.1.0"
+    }
+  ]
+}
