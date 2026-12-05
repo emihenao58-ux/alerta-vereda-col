@@ -1,0 +1,22 @@
+{
+  "lockfileVersion": 1,
+  "configVersion": 0,
+  "workspaces": {
+    "": {
+      "name": "fixture",
+      "dependencies": { "alfa": "^1.0.0", "beta": "^2.0.0", "@scope/paquete": "^3.1.4" },
+      "devDependencies": { "gamma": "^1.0.0", "alias-v2": "npm:delta@2.0.1-rc.20" },
+    },
+  },
+  "packages": {
+    "alfa": ["alfa@1.0.0", "", {}, "sha512-alfa"],
+    "beta": ["beta@2.0.0", "", { "dependencies": { "alfa": "^1.0.0" } }, "sha512-beta"],
+    "beta/alfa": ["alfa@1.0.0", "", {}, "sha512-alfa"],
+    "@scope/paquete": ["@scope/paquete@3.1.4", "", {}, "sha512-scope"],
+    "gamma": ["gamma@1.0.0", "", {}, "sha512-gamma-1"],
+    "padre/gamma": ["gamma@0.9.0", "", {}, "sha512-gamma-0"],
+    "alias-v2": ["delta@2.0.1-rc.20", "", {}, "sha512-delta"],
+    "epsilon": ["epsilon@1.2.3", "https://espejo.example/epsilon-1.2.3.tgz", {}, "sha512-eps"],
+    "zeta": ["zeta@0.0.1", "git+https://example.com/zeta.git#abc123", {}, "sha512-zeta"],
+  },
+}
