@@ -221,6 +221,27 @@ describe("CLI del generador (sin envío)", () => {
     expect(codigo).toBe(3);
     expect(error).toContain("LOCKFILE_VERSION_NO_SOPORTADA");
   });
+
+  // El envío automático no se dispara con cambios en package.json porque el
+  // inventario no depende de él. Se comprueba con el generador y no con el
+  // texto del workflow: el mismo lock junto a un package.json distinto produce
+  // exactamente el mismo snapshot.
+  test("un package.json distinto junto al lock no cambia el inventario", () => {
+    const soloLock = mkdtempSync(join(tmpdir(), "solo-lock-"));
+    writeFileSync(join(soloLock, "bun.lock"), readFileSync(LOCK_REAL, "utf8"));
+    writeFileSync(
+      join(soloLock, "package.json"),
+      JSON.stringify({ name: "fantasma", dependencies: { "@alertavereda/fantasma": "^9.9.9" } }),
+    );
+    const conReal = join(dir, "independencia-real.json");
+    const conOtro = join(dir, "independencia-otro.json");
+    const real = ejecutar(["--salida", conReal]);
+    const otro = ejecutar(["--salida", conOtro, "--lock", join(soloLock, "bun.lock")]);
+    expect(real.codigo).toBe(0);
+    expect(otro.codigo).toBe(0);
+    expect(JSON.parse(otro.salida).sha256).toBe(JSON.parse(real.salida).sha256);
+    expect(readFileSync(conOtro, "utf8")).toBe(readFileSync(conReal, "utf8"));
+  });
 });
 
 describe("invariantes: detección real de omisiones, duplicados y versiones perdidas", () => {

@@ -103,8 +103,55 @@ describe("estructura del workflow dependencias.yml", () => {
   const publicar = workflow.jobs.publicar;
   const texto = readFileSync(WORKFLOW, "utf8");
 
-  test("solo se dispara a mano y nunca por push, PR o cron", () => {
-    expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch"]);
+  test("se dispara a mano, al cambiar el inventario en main y por respaldo semanal", () => {
+    expect(Object.keys(workflow.on)).toEqual(["workflow_dispatch", "push", "schedule"]);
+  });
+
+  test("el envío automático se limita a push a main y nunca a etiquetas", () => {
+    expect(workflow.on.push.branches).toEqual(["main"]);
+    expect(workflow.on.push["branches-ignore"]).toBeUndefined();
+    expect(workflow.on.push.tags).toBeUndefined();
+    expect(workflow.on.push["tags-ignore"]).toBeUndefined();
+  });
+
+  test("las rutas del push son exactamente las entradas del inventario", () => {
+    // Si cambia cualquiera de los cuatro archivos, el inventario puede cambiar.
+    // package.json no entra: el generador solo lee bun.lock (ver la prueba
+    // dinámica de independencia en snapshot.test.mjs).
+    expect(workflow.on.push.paths).toEqual([
+      "bun.lock",
+      ".github/workflows/dependencias.yml",
+      "scripts/seguridad/generar-snapshot.mjs",
+      "scripts/seguridad/verificar-snapshot.mjs",
+    ]);
+  });
+
+  test("no se dispara desde PR ni desde forks", () => {
+    expect(workflow.on.pull_request).toBeUndefined();
+    expect(workflow.on.pull_request_target).toBeUndefined();
+    expect(texto).not.toContain("pull_request_target");
+  });
+
+  test("el respaldo semanal no coincide con la auditoría de seguridad", () => {
+    const crons = workflow.on.schedule.map((entrada) => entrada.cron);
+    expect(crons).toHaveLength(1);
+    // Formato de cron de GitHub: minuto hora día-del-mes mes día-de-la-semana.
+    expect(crons[0]).toMatch(/^\d{1,2} \d{1,2} \* \* [0-7]$/);
+    const seguridad = Bun.YAML.parse(
+      readFileSync(join(RAIZ, ".github/workflows/security.yml"), "utf8"),
+    );
+    const otras = (seguridad.on.schedule ?? []).map((entrada) => entrada.cron);
+    expect(otras.length).toBeGreaterThan(0);
+    expect(otras).not.toContain(crons[0]);
+  });
+
+  test("los tres disparadores pasan por el control de main antes de nada", () => {
+    const control = generar.steps[0];
+    expect(control.name).toBe("Comprobar que la ejecución es de main");
+    for (const evento of ["workflow_dispatch", "push", "schedule"])
+      expect(control.run).toContain(evento);
+    expect(control.run).toContain("GITHUB_EVENT_NAME");
+    expect(publicar.if).toContain("github.ref == 'refs/heads/main'");
   });
 
   test("la generación empieza comprobando que la ejecución es de main", async () => {
@@ -320,16 +367,26 @@ function variante(nombre, cambio) {
 
 describe("control de rama del job de generación", () => {
   const PASO = workflow.jobs.generar.steps[0];
-  const correr = (ref) =>
+  const correr = (ref, evento = "push") =>
     Bun.spawnSync({
       cmd: ["bash", "-c", PASO.run],
-      env: { PATH: process.env.PATH, HOME: process.env.HOME, GITHUB_REF: ref },
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        GITHUB_REF: ref,
+        GITHUB_EVENT_NAME: evento,
+      },
       stdout: "pipe",
       stderr: "pipe",
     });
 
-  test("acepta main", () => {
-    expect(correr("refs/heads/main").exitCode).toBe(0);
+  test("acepta main con los tres disparadores autorizados", () => {
+    for (const evento of ["workflow_dispatch", "push", "schedule"]) {
+      expect({ evento, codigo: correr("refs/heads/main", evento).exitCode }).toEqual({
+        evento,
+        codigo: 0,
+      });
+    }
   });
 
   test("rechaza cualquier otra rama", () => {
@@ -342,6 +399,40 @@ describe("control de rama del job de generación", () => {
       expect(resultado.exitCode).toBe(1);
       expect(resultado.stdout.toString()).toContain("solo se autoriza desde main");
     }
+  });
+
+  test("rechaza un evento no autorizado aunque sea de main", () => {
+    for (const evento of ["pull_request", "issues", ""]) {
+      const resultado = correr("refs/heads/main", evento);
+      expect(resultado.exitCode).toBe(1);
+      expect(resultado.stdout.toString()).toContain("Evento no autorizado");
+    }
+  });
+
+  // La validación usa el valor original: limpiar antes de comparar convertiría
+  // «push!» en «push» y lo aceptaría. Solo se limpia lo que se imprime.
+  test("rechaza variantes de un evento válido que la limpieza haría pasar", () => {
+    for (const evento of [
+      "push!",
+      "PUSH",
+      "Push",
+      "push ",
+      " push",
+      "push\n",
+      "push2",
+      "workflow_dispatch!",
+      "schedule!",
+    ]) {
+      const resultado = correr("refs/heads/main", evento);
+      expect({ evento, codigo: resultado.exitCode }).toEqual({ evento, codigo: 1 });
+      expect(resultado.stdout.toString()).toContain("Evento no autorizado");
+    }
+  });
+
+  test("un evento inesperado no puede inyectar comandos en el mensaje", () => {
+    const resultado = correr("refs/heads/main", "push::error::falso");
+    expect(resultado.exitCode).toBe(1);
+    expect(resultado.stdout.toString()).not.toContain("::error::falso");
   });
 });
 

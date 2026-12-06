@@ -1,12 +1,12 @@
 # Envío de dependencias a GitHub (Dependency Submission API)
 
-Etapa 4.5d.1. Workflow: `.github/workflows/dependencias.yml`. Generador: `scripts/seguridad/generar-snapshot.mjs`. Verificador: `scripts/seguridad/verificar-snapshot.mjs`.
+Etapas 4.5d.1 a 4.5d.4. Workflow: `.github/workflows/dependencias.yml`. Generador: `scripts/seguridad/generar-snapshot.mjs`. Verificador: `scripts/seguridad/verificar-snapshot.mjs`.
 
 ## Qué hace y qué no
 
 Publica en el grafo de dependencias de GitHub el inventario del `bun.lock`, que GitHub no sabe leer por sí mismo. No sustituye a `bun audit`: la auditoría del job `seguridad` sigue siendo la fuente de verdad para bloquear un PR, y este envío solo alimenta el grafo (Dependabot, dependency review, SBOM).
 
-En esta etapa **no hay envío automático**. El workflow solo se dispara a mano con `workflow_dispatch` desde `main`, y la primera ejecución real queda pendiente de autorización expresa (Etapa 4.5d.3).
+Desde la Etapa 4.5d.4 hay envío automático cuando un cambio del inventario llega a `main`, además del envío manual y de un respaldo semanal. El primer envío real se hizo en la Etapa 4.5d.3 (HTTP 201, `SUCCESS`, 550 de 550 identidades exactas reconocidas) y las alertas pasaron de 1 a 38, que es precisamente lo que se buscaba: hacer visibles las dependencias que GitHub no veía.
 
 ## Dos trabajos con permisos separados
 
@@ -45,13 +45,23 @@ La descarga del artefacto de la **misma** ejecución la hace `actions/download-a
 
 ## Disparadores y sus límites
 
-`workflow_dispatch` es el único disparador:
+Hay tres disparadores, y los tres pasan por el mismo control inicial (`GITHUB_REF == refs/heads/main` y evento dentro de la lista autorizada):
 
-- Solo quien tiene permiso de escritura puede lanzarlo.
-- Se puede lanzar desde cualquier rama, y **GitHub ejecuta el archivo de workflow de esa rama**, no el de `main`.
-- La condición `if: github.ref == 'refs/heads/main'` del job `publicar` es una condición del workflow, **no una frontera de seguridad**: una rama que traiga su propia copia modificada del archivo puede no tenerla. La protección real es que escribir en el repositorio ya exige confianza: quien puede modificar el workflow puede modificar cualquier otra cosa.
+| Disparador                                  | Cuándo                                                                                     | Papel                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `workflow_dispatch`                         | A mano desde `main`                                                                        | Recuperación inmediata tras un fallo o un `ACCEPTED` |
+| `push` a `main` con filtro de rutas         | Al fusionar un cambio en `bun.lock`, en este workflow, en el generador o en el verificador | Envío normal                                         |
+| `schedule` (`17 4 * * 4`, jueves 04:17 UTC) | Una vez por semana                                                                         | Respaldo                                             |
 
-Cuando se active el envío automático (etapa posterior), el disparador previsto es `push` a `main` filtrado por cambios en `bun.lock`, y solo después de validar el primer envío manual.
+Detalles y límites:
+
+- **Rutas del `push`.** Son exactamente las entradas del inventario. `package.json` queda fuera a propósito: el generador solo lee `bun.lock` y una prueba dinámica demuestra que un `package.json` distinto junto al mismo lock produce el mismo snapshot byte a byte. GitHub interpreta el manifiesto por su cuenta, así que un cambio aislado ahí no altera lo que se envía.
+- **Nunca desde PR, etiquetas, otras ramas ni forks.** No hay `pull_request` ni `pull_request_target`; `push` se limita a `branches: [main]` sin `tags`. Un evento distinto de `workflow_dispatch`, `push` o `schedule` se rechaza antes de cualquier otro paso, y un `GITHUB_REF` que no sea `refs/heads/main` también.
+- **El respaldo semanal no coincide** con la auditoría de seguridad (lunes 11:17 UTC). Reutiliza el workflow completo, con los mismos permisos y controles: no hay comparador de SBOM, ni credenciales nuevas, ni pasos adicionales.
+- **El respaldo es una oportunidad de recuperación, no una garantía de plazo.** Si un envío falla o `main` avanza sin un cambio de dependencias, el grafo puede quedar desactualizado: la ejecución semanal vuelve a intentar el envío, pero no asegura que el grafo quede actualizado dentro de esa semana, porque esa ejecución también puede fallar o ser superada. La recuperación inmediata es `workflow_dispatch`.
+- **No se ha demostrado** cómo trata el grafo de GitHub un commit que no modifica dependencias. Con el filtro de rutas ese commit no genera snapshot. No se presupone que el grafo se herede del commit anterior ni que se vacíe: es un comportamiento no verificado y así queda documentado.
+- **Caso concreto que conviene tener presente:** un cambio de `bun.lock` seguido de un commit sin cambios relevantes deja un solo envío en juego. Si `main` avanza antes de que ese envío publique, se rechaza por obsolescencia, y el segundo commit no activa otro envío porque ninguna de sus rutas cambió. El resultado es que el estado de dependencias de ese momento no queda publicado hasta una ejecución manual o hasta el respaldo semanal, que también puede fallar.
+- **`workflow_dispatch` conserva sus límites:** solo quien tiene permiso de escritura puede lanzarlo y se puede lanzar desde cualquier rama, y **GitHub ejecuta el archivo de workflow de esa rama**, no el de `main`. La condición `if: github.ref == 'refs/heads/main'` del job `publicar` es una condición del workflow, **no una frontera de seguridad**: una rama que traiga su propia copia modificada del archivo puede no tenerla. La protección real es que escribir en el repositorio ya exige confianza.
 
 ## Integridad y procedencia
 
@@ -88,6 +98,8 @@ Todos los campos que se imprimen pasan por la misma limpieza: se recortan a 400 
 ## Concurrencia, obsolescencia y carreras
 
 - `concurrency.group: dependencias-${{ github.ref }}` con `cancel-in-progress: false`: dos envíos no se solapan y uno en curso no se cancela a medias.
+- Los tres disparadores comparten grupo (`refs/heads/main`), así que una ejecución manual y una automática nunca publican a la vez. GitHub **puede sustituir ejecuciones pendientes** dentro del grupo y no garantiza el orden de la cola: no se presupone ni cola ilimitada ni orden.
+- Cada ejecución se defiende sola: si `main` ya no está en su commit, se descarta en rojo con un mensaje explícito en lugar de publicar un snapshot obsoleto. Un run superado puede terminar en rojo y no indica un fallo del mecanismo; el run más reciente intentará publicar el estado correcto, pero no hay garantía de que lo consiga: si también falla, la recuperación es manual o el respaldo semanal.
 - Antes de publicar, el job consulta `GET /repos/{owner}/{repo}/git/ref/heads/main` y aborta si el head ya no es el `github.sha` del snapshot.
 - `job.id` es `<run_id>-<run_attempt>`: distingue ejecuciones nuevas de reintentos. `job.correlator` y `detector.name` son estables (`alertavereda-bun-lock`), que es lo que GitHub usa para quedarse con el último snapshot de cada combinación.
 
@@ -96,6 +108,8 @@ Carreras que no se pueden eliminar del todo:
 1. `main` puede avanzar entre la comprobación y el POST (ventana de milisegundos). El snapshot quedaría asociado a un commit que ya no es head; GitHub lo guarda igualmente y el siguiente envío lo reemplaza.
 2. Dos ejecuciones manuales simultáneas: la concurrencia las serializa, pero la segunda reemplaza a la primera.
 3. Un envío con el correlator equivocado crearía una segunda «familia» de snapshots que GitHub combinaría con la primera. Por eso el correlator está fijado en el workflow y comprobado con `jq`.
+4. Dos cambios consecutivos de `bun.lock` en `main`: el primero puede terminar en rojo por obsolescencia y el segundo intenta publicar el estado correcto; si el segundo también falla, la recuperación es manual o el respaldo semanal.
+5. Un cambio de `bun.lock` seguido de un commit que no toca dependencias: solo se envía un snapshot, el del commit con el lock nuevo; ese último commit no genera envío. El comportamiento del grafo en ese commit no está verificado (ver «Disparadores y sus límites»).
 
 ## Privacidad del inventario
 
@@ -181,7 +195,8 @@ Si un envío resultara erróneo: corregir el generador, volver a ejecutar desde 
 
 ## Costos
 
-- Runner `ubuntu-24.04` estándar: alrededor de un minuto por ejecución manual.
+- Runner `ubuntu-24.04` estándar: alrededor de medio minuto por ejecución (el primer envío real tardó 25 s). Con el filtro de rutas, un push normal a `main` no genera gasto: solo lo generan los cambios del inventario, el respaldo semanal (unas 52 ejecuciones al año) y las ejecuciones manuales.
+- El respaldo semanal añade como máximo unos 25 s por semana, incluso cuando no hay nada que actualizar; el POST se hace igual porque el workflow reutiliza el mecanismo completo, sin comparador adicional.
 - Almacenamiento: un artefacto de unos 66 KB con retención de un día.
 - Sin servicios de pago, sin acciones nuevas fuera de las permitidas y sin dependencias nuevas.
 
@@ -190,5 +205,7 @@ Si un envío resultara erróneo: corregir el generador, volver a ejecutar desde 
 1. `contents: write` es un permiso amplio dentro de su ámbito; la mitigación es que el job no ejecuta código del repositorio.
 2. Una rama con el workflow modificado puede saltarse la condición de `main`; la mitigación real es la confianza en quien tiene escritura.
 3. La ventana entre la comprobación de `main` y el POST.
-4. Un `ACCEPTED` indica recepción sin actualización del grafo: el job no falla y la confirmación depende de la medición.
-5. GitHub puede cambiar el esquema o los límites; el verificador y el `jq` fallarían de forma explícita.
+4. Un commit que no modifica dependencias no genera snapshot y no está verificado qué muestra el grafo en ese commit; el respaldo semanal ofrece una oportunidad de recuperación, sin garantizar un plazo.
+5. Un run superado por otro más reciente termina en rojo (por diseño, para no publicar un snapshot obsoleto) y puede confundirse con un fallo real.
+6. Un `ACCEPTED` indica recepción sin actualización del grafo: el job no falla y la confirmación depende de la medición.
+7. GitHub puede cambiar el esquema o los límites; el verificador y el `jq` fallarían de forma explícita.
