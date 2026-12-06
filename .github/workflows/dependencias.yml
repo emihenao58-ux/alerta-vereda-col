@@ -1,0 +1,345 @@
+# Publicación del inventario de dependencias mediante Dependency Submission API
+# (Etapa 4.5d.1). Política y operación: docs/seguridad/06-dependency-submission.md.
+#
+# Dos trabajos con permisos distintos:
+#   generar  — lee el repositorio, genera y valida el snapshot. No puede escribir.
+#   publicar — recibe el snapshot ya validado y lo envía a la API. No hace
+#              checkout: no tiene código del repositorio en disco y no ejecuta
+#              Bun ni ningún script del proyecto, solo jq y curl.
+#
+# Solo se dispara a mano desde main. No hay envío automático en push, PR ni cron.
+#
+# Acciones fijadas por SHA: checkout v7.0.1, setup-bun v2.2.0,
+# upload-artifact v7.0.2 y download-artifact v8.0.2 (ambas con runtime Node 24).
+
+name: dependencias
+
+on:
+  workflow_dispatch:
+
+# Mínimo privilegio por defecto: los jobs que necesiten más lo declaran aparte.
+permissions:
+  contents: read
+
+# Un solo envío a la vez y sin cancelar el que esté en curso: cancelar una
+# escritura a medias dejaría el estado del grafo sin explicación.
+concurrency:
+  group: dependencias-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generar:
+    name: generar y validar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    # La huella viaja como salida del job, no dentro del artefacto: así el job
+    # privilegiado no depende de un archivo que viaja junto a los datos.
+    outputs:
+      huella: ${{ steps.verificar.outputs.huella }}
+    steps:
+      # Falla en rojo (no en gris) si alguien lanza el envío desde otra rama:
+      # así el job privilegiado ni siquiera arranca y el resultado no se puede
+      # confundir con un envío correcto.
+      - name: Comprobar que la ejecución es de main
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::El envío de dependencias solo se autoriza desde main (recibido ${GITHUB_REF})."
+            exit 1
+          fi
+
+      - name: Checkout del commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Configurar Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Verificar la versión de Bun
+        run: |
+          set -euo pipefail
+          test "$(bun --version)" = "1.4.5"
+
+      - name: Probar el mecanismo de seguridad
+        run: bun test scripts/seguridad/tests
+
+      # El generador no envía nada: escribe el snapshot en RUNNER_TEMP y aborta
+      # si el lockfile tiene entradas no interpretables.
+      - name: Generar el snapshot
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dependencias"
+          bun scripts/seguridad/generar-snapshot.mjs \
+            --salida "$RUNNER_TEMP/dependencias/snapshot.json" \
+            --sha "$GITHUB_SHA" \
+            --ref refs/heads/main \
+            --correlator alertavereda-bun-lock \
+            --id-trabajo "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --html-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}"
+
+      # Relee el archivo y lo contrasta con el inventario recalculado: no se fía
+      # del resumen del generador.
+      - name: Verificar el snapshot contra el inventario
+        id: verificar
+        run: |
+          set -euo pipefail
+          bun scripts/seguridad/verificar-snapshot.mjs \
+            --snapshot "$RUNNER_TEMP/dependencias/snapshot.json" \
+            --sha "$GITHUB_SHA" \
+            --ref refs/heads/main \
+            --huella "$RUNNER_TEMP/dependencias/snapshot.sha256"
+          huella="$(tr -d '[:space:]' < "$RUNNER_TEMP/dependencias/snapshot.sha256")"
+          if ! [[ "$huella" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::La huella calculada no tiene forma de SHA-256."
+            exit 1
+          fi
+          echo "huella=${huella}" >> "$GITHUB_OUTPUT"
+
+      # Retención de un día: el artefacto solo existe para cruzar la frontera
+      # entre los dos jobs y no debe quedar almacenado.
+      - name: Transferir el snapshot al job de publicación
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependencias-snapshot
+          path: |
+            ${{ runner.temp }}/dependencias/snapshot.json
+            ${{ runner.temp }}/dependencias/snapshot.sha256
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true
+
+  publicar:
+    name: publicar
+    needs: generar
+    # Una ejecución lanzada desde otra rama no publica. Es una condición del
+    # workflow, no una frontera de seguridad: una rama que traiga su propia
+    # copia modificada del archivo puede no tenerla. Ver la documentación.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # Solo contents: write, que es lo único que exige la Dependency Submission
+    # API. No hace falta actions: read: la descarga del artefacto de la misma
+    # ejecución usa el token de runtime del runner, no el GITHUB_TOKEN.
+    permissions:
+      contents: write
+    steps:
+      # Sin github-token: la acción usa el token de runtime y descarga de esta
+      # ejecución y este repositorio (sus valores por defecto). La validación
+      # estricta de digest sigue activa (digest-mismatch: error por defecto).
+      - name: Descargar el snapshot validado
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dependencias-snapshot
+          path: ${{ runner.temp }}/dependencias
+          digest-mismatch: error
+
+      # Un reintento solo de este job conserva el artefacto y la salida del job
+      # de generación anterior, pero incrementa run_attempt: publicar ese
+      # snapshot sería publicar algo que ya no corresponde a este intento.
+      - name: Rechazar un reintento parcial
+        env:
+          SNAPSHOT: ${{ runner.temp }}/dependencias/snapshot.json
+          ID_TRABAJO: ${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          if ! id_snapshot="$(jq -j '.job.id // empty' "$SNAPSHOT" 2>/dev/null)" || [ -z "$id_snapshot" ]; then
+            echo "::error::No se pudo leer job.id del snapshot descargado."
+            exit 1
+          fi
+          # La decisión se toma con jq sobre el JSON original, no sobre la
+          # variable de bash, que ya ha perdido los bytes NUL.
+          if ! jq -e --arg id "$ID_TRABAJO" '.job.id == $id' "$SNAPSHOT" > /dev/null 2>&1; then
+            id_mostrar="$(printf '%s' "$id_snapshot" | tr -cd '\40-\176' | sed -e 's/::/:/g' | cut -c1-80)"
+            echo "::error::Reintento parcial: el snapshot pertenece al intento ${id_mostrar} y esta ejecución es el intento ${ID_TRABAJO}. No reintentes solo este job: inicia una ejecución completa nueva desde main (Actions > dependencias > Run workflow)."
+            exit 1
+          fi
+          echo "Snapshot del intento ${ID_TRABAJO}, no de un reintento parcial." >> "$GITHUB_STEP_SUMMARY"
+
+      # Comprobación mínima en el lado privilegiado: huella (recibida como salida
+      # del job, contrastada con el archivo), commit, referencia, ejecución,
+      # correlator, detector y que todas las entradas sean purls npm. No ejecuta
+      # código del repositorio, solo jq sobre el JSON descargado.
+      - name: Comprobar integridad y procedencia del snapshot
+        env:
+          SNAPSHOT: ${{ runner.temp }}/dependencias/snapshot.json
+          HUELLA_ARCHIVO: ${{ runner.temp }}/dependencias/snapshot.sha256
+          HUELLA_ESPERADA: ${{ needs.generar.outputs.huella }}
+          ID_TRABAJO: ${{ github.run_id }}-${{ github.run_attempt }}
+          URL_TRABAJO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if ! [[ "$HUELLA_ESPERADA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::La huella recibida del job de generación no tiene forma de SHA-256."
+            exit 1
+          fi
+          actual="$(sha256sum "$SNAPSHOT" | cut -d' ' -f1)"
+          if [ "$actual" != "$HUELLA_ESPERADA" ]; then
+            echo "::error::La huella del snapshot no coincide con la que registró el job de generación."
+            exit 1
+          fi
+          if [ ! -f "$HUELLA_ARCHIVO" ]; then
+            echo "::error::El artefacto no trae el archivo de huella que registró el job de generación."
+            exit 1
+          fi
+          en_archivo="$(tr -d '[:space:]' < "$HUELLA_ARCHIVO")"
+          if [ "$en_archivo" != "$HUELLA_ESPERADA" ]; then
+            echo "::error::El archivo de huella del artefacto no coincide con la salida del job de generación."
+            exit 1
+          fi
+          if ! jq -e \
+            --arg sha "$GITHUB_SHA" \
+            --arg id "$ID_TRABAJO" \
+            --arg url "$URL_TRABAJO" '
+            .version == 0
+            and .sha == $sha
+            and .ref == "refs/heads/main"
+            and .job.correlator == "alertavereda-bun-lock"
+            and .job.id == $id
+            and .job.html_url == $url
+            and .detector.name == "alertavereda-bun-lock"
+            and (.manifests | keys) == ["bun.lock"]
+            and .manifests["bun.lock"].name == "bun.lock"
+            and (.manifests["bun.lock"].resolved | length) > 0
+            and ([.manifests["bun.lock"].resolved[].package_url | test("^pkg:npm/")] | all)
+          ' "$SNAPSHOT" > /dev/null; then
+            echo "::error::El snapshot no cumple las condiciones de publicación."
+            exit 1
+          fi
+          echo "Snapshot íntegro y coherente con ${GITHUB_SHA} (ejecución ${ID_TRABAJO})." >> "$GITHUB_STEP_SUMMARY"
+
+      # Evita publicar el inventario de un commit que ya no es el head de main.
+      - name: Comprobar que main no ha avanzado
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          respuesta="$(mktemp)"
+          if ! codigo="$(curl -sS -o "$respuesta" -w '%{http_code}' \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/git/ref/heads/main")"; then
+            echo "::error::No se pudo consultar el head de main; no se publica a ciegas."
+            exit 1
+          fi
+          if [ "$codigo" != "200" ]; then
+            echo "::error::La consulta del head de main respondió $codigo."
+            exit 1
+          fi
+          # La comparación la hace jq sobre el JSON original: bash descarta los
+          # bytes NUL al capturar, así que comparar en bash podría aceptar un
+          # valor que solo coincide tras esa pérdida. La limpieza es solo para
+          # el mensaje.
+          if ! jq -e --arg sha "$GITHUB_SHA" '.object.sha == $sha' "$respuesta" > /dev/null 2>&1; then
+            vigente="$(jq -j '.object.sha // empty' "$respuesta" 2>/dev/null || true)"
+            limpiar() {
+              tr -cd '\40-\176' | sed -e 's/::/:/g' | cut -c1-80
+            }
+            vigente_mostrar="$(printf '%s' "${vigente:-desconocido}" | limpiar)"
+            echo "::error::main está en ${vigente_mostrar} y el snapshot es de ${GITHUB_SHA}: se descarta por obsoleto."
+            exit 1
+          fi
+          echo "main sigue en ${GITHUB_SHA}." >> "$GITHUB_STEP_SUMMARY"
+
+      # Sin reintentos: es una escritura y un reintento a ciegas puede duplicar
+      # snapshots. Si falla por algo transitorio, se relanza a mano.
+      #
+      # La respuesta se trata como dato: se imprime recortada y sin caracteres de
+      # control ni secuencias «::» para que no pueda inyectar comandos del runner.
+      - name: Enviar el snapshot a la Dependency Submission API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SNAPSHOT: ${{ runner.temp }}/dependencias/snapshot.json
+        run: |
+          set -euo pipefail
+          respuesta="$(mktemp)"
+          if ! codigo="$(curl -sS -o "$respuesta" -w '%{http_code}' -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Content-Type: application/json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            --data-binary @"$SNAPSHOT" \
+            "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/dependency-graph/snapshots")"; then
+            codigo="000"
+          fi
+          limpiar() {
+            tr -cd '\11\12\15\40-\176' | sed -e 's/::/:/g' -e 's/|/\\|/g' | tr '\n' ' ' | cut -c1-400
+          }
+          cuerpo="$(limpiar < "$respuesta")"
+          case "$codigo" in
+            201) ;;
+            401|403) echo "::error::La API rechazó las credenciales o los permisos ($codigo). $cuerpo"; exit 1 ;;
+            422) echo "::error::La API consideró el snapshot inválido ($codigo). $cuerpo"; exit 1 ;;
+            429) echo "::error::Límite de solicitudes alcanzado ($codigo). Reintentar más tarde, no ahora."; exit 1 ;;
+            000) echo "::error::No hubo respuesta de la API (fallo de red o DNS)."; exit 1 ;;
+            5*) echo "::error::La API no está disponible ($codigo). Reintentar más tarde a mano."; exit 1 ;;
+            *) echo "::error::Respuesta inesperada de la API ($codigo). $cuerpo"; exit 1 ;;
+          esac
+          # Un 201 no basta: el cuerpo tiene que cumplir el esquema documentado
+          # (id entero positivo, created_at, result y message textuales) antes
+          # de aceptar SUCCESS o ACCEPTED.
+          if ! jq -e '
+            (.id | type) == "number"
+            and .id > 0
+            and .id == (.id | floor)
+            and (.created_at | type) == "string"
+            and (.created_at | length) > 0
+            and (.result | type) == "string"
+            and (.result | length) > 0
+            and (.message | type) == "string"
+          ' "$respuesta" > /dev/null 2>&1; then
+            echo "::error::La API respondió $codigo con un cuerpo que no cumple el esquema documentado (id, created_at, result y message obligatorios y del tipo correcto). $cuerpo"
+            exit 1
+          fi
+          # La clasificación la hace jq sobre el JSON original: bash descarta los
+          # bytes NUL al capturar, así que comparar en bash podría convertir un
+          # «SUC<NUL>CESS» en un SUCCESS válido. La limpieza es solo para el log.
+          veredicto="$(jq -r '
+            if .result == "SUCCESS" then "SUCCESS"
+            elif .result == "ACCEPTED" then "ACCEPTED"
+            elif .result == "INVALID" then "INVALID"
+            else "DESCONOCIDO" end
+          ' "$respuesta")"
+          identificador="$(jq -j '.id | tostring' "$respuesta" | limpiar)"
+          resultado="$(jq -j '.result' "$respuesta" | limpiar)"
+          mensaje="$(jq -j '.message' "$respuesta" | limpiar)"
+          # «SUCCESS»: creado y grafo actualizado. «ACCEPTED»: creado pero sin
+          # actualizar el grafo (obsolescencia, otra rama u otras causas): no es
+          # un fallo del envío, pero tampoco una actualización confirmada.
+          # «INVALID» o cualquier otro valor: fallo.
+          case "$veredicto" in
+            SUCCESS) grafo="actualizado" ;;
+            ACCEPTED) grafo="no actualizado" ;;
+            INVALID)
+              echo "::error::GitHub recibió el snapshot y lo consideró inválido (id=${identificador:-?}): ${mensaje}"
+              exit 1
+              ;;
+            *)
+              echo "::error::Resultado desconocido '${resultado:-vacío}' (id=${identificador:-?}): ${mensaje}"
+              exit 1
+              ;;
+          esac
+          {
+            echo "### Envío de dependencias"
+            echo ""
+            echo "| Campo | Valor |"
+            echo "| --- | --- |"
+            echo "| HTTP | $codigo |"
+            echo "| id | ${identificador:-—} |"
+            echo "| result | $resultado |"
+            echo "| grafo | $grafo |"
+            echo "| mensaje | ${mensaje:-—} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$resultado" = "SUCCESS" ]; then
+            echo "Snapshot creado y grafo actualizado: id=${identificador}."
+            exit 0
+          fi
+          echo "::warning::GitHub aceptó el snapshot (id=${identificador:-?}) pero no actualizó el grafo: ${mensaje}"
+          echo "Aceptado no es lo mismo que incorporado: comprobar el grafo antes de dar el envío por bueno."
