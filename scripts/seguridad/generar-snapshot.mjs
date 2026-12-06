@@ -16,6 +16,7 @@
  *   --correlator <texto>     Correlator del job (por defecto alertavereda-bun-lock)
  *   --detector-version <v>   Versión del detector (por defecto 0.1.0)
  *   --id-trabajo <texto>     Identificador del job (por defecto local)
+ *   --html-url <url>         URL de la ejecución (por defecto, la del detector + id-trabajo)
  *   --permitir-rechazadas    Solo diagnóstico local: genera el snapshot aun con entradas
  *                            no interpretables. Se rechaza si se ejecuta en CI.
  *   --imprimir               Escribe el snapshot completo en stdout
@@ -54,6 +55,7 @@ export function construirSnapshot({
   scanned,
   correlator,
   idTrabajo,
+  htmlUrl,
   detector = DETECTOR,
 }) {
   const resueltos = {};
@@ -67,7 +69,7 @@ export function construirSnapshot({
     job: {
       id: idTrabajo,
       correlator,
-      html_url: `${detector.url}/actions/runs/${idTrabajo}`,
+      html_url: htmlUrl ?? `${detector.url}/actions/runs/${idTrabajo}`,
     },
     detector: { ...detector },
     scanned,
@@ -156,6 +158,7 @@ function leerArgumentos(argv) {
     correlator: "alertavereda-bun-lock",
     detectorVersion: DETECTOR.version,
     idTrabajo: "local",
+    htmlUrl: null,
     permitirRechazadas: false,
     imprimir: false,
   };
@@ -194,6 +197,10 @@ function leerArgumentos(argv) {
         break;
       case "--id-trabajo":
         opciones.idTrabajo = valor;
+        i += 1;
+        break;
+      case "--html-url":
+        opciones.htmlUrl = valor;
         i += 1;
         break;
       case "--permitir-rechazadas":
@@ -267,10 +274,14 @@ function main() {
     scanned: opciones.scanned ?? new Date().toISOString(),
     correlator: opciones.correlator,
     idTrabajo: opciones.idTrabajo,
+    htmlUrl: opciones.htmlUrl,
     detector: { ...DETECTOR, version: opciones.detectorVersion },
   });
 
   const errores = validarSnapshot(snapshot);
+  if (snapshot.job.html_url !== undefined && !/^https?:\/\//.test(String(snapshot.job.html_url))) {
+    errores.push("job.html_url debe ser una URL.");
+  }
   const texto = `${JSON.stringify(snapshot, null, 2)}\n`;
   const huella = createHash("sha256").update(texto).digest("hex");
 
