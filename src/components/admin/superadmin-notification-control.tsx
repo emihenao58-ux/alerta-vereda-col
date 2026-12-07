@@ -68,7 +68,6 @@ function EnlaceDeNotificacion({ notificacion, leida, onAbrir }: EnlaceDeNotifica
         params={{ id: notificacion.reporteId }}
         search={{
           origen: "todos",
-          tabla: undefined,
           contexto: "reportes",
           registro: "reporte",
         }}

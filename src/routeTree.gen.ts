@@ -30,7 +30,9 @@ import { Route as AdminConfiguracionRouteImport } from './routes/admin/configura
 import { Route as AdminGestionRouteImport } from './routes/admin/gestion'
 import { Route as AdminJacRouteImport } from './routes/admin/jac'
 import { Route as AdminJacSuperadminRouteImport } from './routes/admin/jac-superadmin'
+import { Route as AdminMapaRouteImport } from './routes/admin/mapa'
 import { Route as AdminReportesRouteImport } from './routes/admin/reportes'
+import { Route as AdminVeredasRouteImport } from './routes/admin/veredas'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as ReportesIdRouteImport } from './routes/reportes.$id'
 import { Route as ReportesTodosRouteImport } from './routes/reportes.todos'
@@ -141,9 +143,19 @@ const AdminJacSuperadminRoute = AdminJacSuperadminRouteImport.update({
   path: '/jac-superadmin',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminMapaRoute = AdminMapaRouteImport.update({
+  id: '/mapa',
+  path: '/mapa',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminReportesRoute = AdminReportesRouteImport.update({
   id: '/reportes',
   path: '/reportes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminVeredasRoute = AdminVeredasRouteImport.update({
+  id: '/veredas',
+  path: '/veredas',
   getParentRoute: () => AdminRoute,
 } as any)
 const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
@@ -188,7 +200,9 @@ export interface FileRoutesByFullPath {
   '/admin/gestion': typeof AdminGestionRouteWithChildren
   '/admin/jac': typeof AdminJacRoute
   '/admin/jac-superadmin': typeof AdminJacSuperadminRoute
+  '/admin/mapa': typeof AdminMapaRoute
   '/admin/reportes': typeof AdminReportesRoute
+  '/admin/veredas': typeof AdminVeredasRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/reportes/$id': typeof ReportesIdRoute
   '/reportes/todos': typeof ReportesTodosRoute
@@ -215,7 +229,9 @@ export interface FileRoutesByTo {
   '/admin/gestion': typeof AdminGestionRouteWithChildren
   '/admin/jac': typeof AdminJacRoute
   '/admin/jac-superadmin': typeof AdminJacSuperadminRoute
+  '/admin/mapa': typeof AdminMapaRoute
   '/admin/reportes': typeof AdminReportesRoute
+  '/admin/veredas': typeof AdminVeredasRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/reportes/$id': typeof ReportesIdRoute
   '/reportes/todos': typeof ReportesTodosRoute
@@ -244,7 +260,9 @@ export interface FileRoutesById {
   '/admin/gestion': typeof AdminGestionRouteWithChildren
   '/admin/jac': typeof AdminJacRoute
   '/admin/jac-superadmin': typeof AdminJacSuperadminRoute
+  '/admin/mapa': typeof AdminMapaRoute
   '/admin/reportes': typeof AdminReportesRoute
+  '/admin/veredas': typeof AdminVeredasRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/reportes/$id': typeof ReportesIdRoute
   '/reportes/todos': typeof ReportesTodosRoute
@@ -274,7 +292,9 @@ export interface FileRouteTypes {
     | '/admin/gestion'
     | '/admin/jac'
     | '/admin/jac-superadmin'
+    | '/admin/mapa'
     | '/admin/reportes'
+    | '/admin/veredas'
     | '/auth/reset-password'
     | '/reportes/$id'
     | '/reportes/todos'
@@ -301,7 +321,9 @@ export interface FileRouteTypes {
     | '/admin/gestion'
     | '/admin/jac'
     | '/admin/jac-superadmin'
+    | '/admin/mapa'
     | '/admin/reportes'
+    | '/admin/veredas'
     | '/auth/reset-password'
     | '/reportes/$id'
     | '/reportes/todos'
@@ -329,7 +351,9 @@ export interface FileRouteTypes {
     | '/admin/gestion'
     | '/admin/jac'
     | '/admin/jac-superadmin'
+    | '/admin/mapa'
     | '/admin/reportes'
+    | '/admin/veredas'
     | '/auth/reset-password'
     | '/reportes/$id'
     | '/reportes/todos'
@@ -505,11 +529,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminJacSuperadminRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/mapa': {
+      id: '/admin/mapa'
+      path: '/mapa'
+      fullPath: '/admin/mapa'
+      preLoaderRoute: typeof AdminMapaRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/reportes': {
       id: '/admin/reportes'
       path: '/reportes'
       fullPath: '/admin/reportes'
       preLoaderRoute: typeof AdminReportesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/veredas': {
+      id: '/admin/veredas'
+      path: '/veredas'
+      fullPath: '/admin/veredas'
+      preLoaderRoute: typeof AdminVeredasRouteImport
       parentRoute: typeof AdminRoute
     }
     '/auth/reset-password': {
@@ -560,7 +598,9 @@ interface AdminRouteChildren {
   AdminGestionRoute: typeof AdminGestionRouteWithChildren
   AdminJacRoute: typeof AdminJacRoute
   AdminJacSuperadminRoute: typeof AdminJacSuperadminRoute
+  AdminMapaRoute: typeof AdminMapaRoute
   AdminReportesRoute: typeof AdminReportesRoute
+  AdminVeredasRoute: typeof AdminVeredasRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
@@ -569,7 +609,9 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminGestionRoute: AdminGestionRouteWithChildren,
   AdminJacRoute: AdminJacRoute,
   AdminJacSuperadminRoute: AdminJacSuperadminRoute,
+  AdminMapaRoute: AdminMapaRoute,
   AdminReportesRoute: AdminReportesRoute,
+  AdminVeredasRoute: AdminVeredasRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
 

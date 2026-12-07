@@ -4,6 +4,8 @@ export const ORIGENES_LISTA_REPORTE = {
   vias: { ruta: "/vias", etiqueta: "Volver a Vías" },
   servicios: { ruta: "/servicios", etiqueta: "Volver a Servicios" },
   avisos: { ruta: "/avisos", etiqueta: "Volver a Avisos" },
+  miVereda: { ruta: "/mi-vereda", etiqueta: "Volver a Mi Vereda" },
+  adminVeredas: { ruta: "/admin/veredas", etiqueta: "Volver a Veredas" },
 } as const;
 
 export type OrigenListaReporte = keyof typeof ORIGENES_LISTA_REPORTE;

@@ -5,7 +5,8 @@ type ModuleSectionHeadingProps = {
   title: string;
   eyebrow?: string;
   description?: string;
-  onBack?: () => void;
+  onBack?: (() => void) | undefined;
+  backLabel?: string | undefined;
 };
 
 export function ModuleSectionHeading({
@@ -13,6 +14,7 @@ export function ModuleSectionHeading({
   eyebrow,
   description,
   onBack,
+  backLabel = "Regresar a la sección anterior",
 }: ModuleSectionHeadingProps) {
   const navigate = useNavigate();
   const router = useRouter();
@@ -36,8 +38,8 @@ export function ModuleSectionHeading({
       <button
         className="m4-section-heading-back"
         type="button"
-        aria-label="Regresar a la sección anterior"
-        title="Regresar"
+        aria-label={backLabel}
+        title={backLabel}
         onClick={handleBack}
       >
         <ArrowLeft size={19} strokeWidth={2.2} aria-hidden="true" />

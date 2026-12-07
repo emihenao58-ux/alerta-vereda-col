@@ -716,7 +716,6 @@ export function CentroGestion() {
                         params={{ id: reporte.id }}
                         search={{
                           origen: "todos",
-                          tabla: undefined,
                           contexto: "reportes",
                           registro: "reporte",
                         }}

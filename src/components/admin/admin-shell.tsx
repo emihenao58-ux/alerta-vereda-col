@@ -1,9 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, LayoutDashboard, Map, Settings2, ShieldCheck, Trees } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Vacio } from "@/components/carta";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import "@/components/admin/superadmin-navigation-loading.css";
 import { SuperadminNotificationControl } from "@/components/admin/superadmin-notification-control";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -28,6 +29,97 @@ const areaCopy: Record<AdminArea, { eyebrow: string; title: string; subtitle: st
   },
 };
 
+function etiquetaSeccionSuperadmin(pathname: string, search: unknown): string | null {
+  const ruta = pathname.replace(/\/+$/, "") || "/";
+  const contexto =
+    search && typeof search === "object"
+      ? (search as Record<string, unknown>)["contexto"]
+      : undefined;
+
+  if (ruta === "/admin/gestion/reportar") return "Reportar";
+  if (ruta === "/admin/gestion/reportes") return "Reportes para revisión";
+  if (ruta === "/admin/gestion") return "Centro de Gestión";
+  if (ruta === "/admin/reportes") return "Reportes";
+  if (ruta === "/admin/veredas") return "Veredas";
+  if (ruta === "/admin/mapa") return "Mapa";
+  if (ruta === "/admin/configuracion") return "Configuración";
+  if (ruta === "/admin/jac-superadmin") return "Panel JAC superadmin";
+  if (ruta === "/mis-reportes") return "Mis reportes";
+  if (ruta === "/acerca-de") return "Acerca de AlertaVereda";
+  if (ruta === "/configuracion") return "Configuración personal";
+
+  const contextoSuperadmin =
+    contexto === "publicaciones" || contexto === "historial" || contexto === "reportes";
+  const esRutaReportes =
+    ruta === "/reportes" || ruta === "/reportes/todos" || /^\/reportes\/[^/]+$/.test(ruta);
+  if (!esRutaReportes || !contextoSuperadmin) return null;
+
+  if (contexto === "historial") return "Historial";
+  if (contexto === "publicaciones") return "Publicaciones";
+  return "Reportes";
+}
+
+function useIndicadorCargaSuperadmin() {
+  const navegacion = useRouterState({
+    select: (state) => ({
+      pendiente: state.isLoading,
+      destinoHref: state.location.href,
+      destino: {
+        pathname: state.location.pathname,
+        search: state.location.search as Record<string, unknown>,
+      },
+      origen: state.resolvedLocation
+        ? {
+            pathname: state.resolvedLocation.pathname,
+            search: state.resolvedLocation.search as Record<string, unknown>,
+          }
+        : null,
+    }),
+  });
+  const etiquetaDestino = etiquetaSeccionSuperadmin(
+    navegacion.destino.pathname,
+    navegacion.destino.search,
+  );
+  const etiquetaOrigen = navegacion.origen
+    ? etiquetaSeccionSuperadmin(navegacion.origen.pathname, navegacion.origen.search)
+    : null;
+  const transicionSuperadmin = Boolean(
+    navegacion.pendiente && etiquetaOrigen && etiquetaDestino && etiquetaOrigen !== etiquetaDestino,
+  );
+  const [destinoVisible, setDestinoVisible] = useState<{
+    href: string;
+    etiqueta: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!transicionSuperadmin || !etiquetaDestino) {
+      setDestinoVisible(null);
+      return;
+    }
+
+    setDestinoVisible(null);
+    const timeoutId = window.setTimeout(() => {
+      setDestinoVisible({ href: navegacion.destinoHref, etiqueta: etiquetaDestino });
+    }, 1000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [etiquetaDestino, navegacion.destinoHref, transicionSuperadmin]);
+
+  return transicionSuperadmin && destinoVisible?.href === navegacion.destinoHref
+    ? destinoVisible.etiqueta
+    : null;
+}
+
+function EstadoCargaAdministrativa() {
+  return (
+    <main className="grid min-h-screen place-items-center bg-[color:var(--background)] p-4 text-[color:var(--foreground)]">
+      <div className="w-full max-w-xl" role="status" aria-live="polite">
+        <Vacio texto="Cargando tu acceso administrativo…" />
+      </div>
+    </main>
+  );
+}
+
 export function AdminShell({
   area,
   children,
@@ -39,44 +131,17 @@ export function AdminShell({
   compactHeader?: boolean;
   headerContent?: ReactNode;
 }) {
-  const { esAdminVereda, esSuperadmin } = useAuth();
+  const { esAdminVereda, esSuperadmin, cargandoAcceso } = useAuth();
   const copy = areaCopy[area];
+
+  if (cargandoAcceso) return <EstadoCargaAdministrativa />;
 
   // Si el usuario es Superadmin, proporcionamos la experiencia de layout con barra lateral dedicada
   if (esSuperadmin) {
     return (
-      <AppShell
-        wide
-        variant="superadmin"
-        adminPanelActive
-        headerActions={<SuperadminNotificationControl />}
-      >
-        <div className="superadmin-layout-root">
-          <AdminSidebar />
-          <div className="superadmin-layout-main">
-            <div className={`admin-workspace admin-workspace-${area} superadmin-surface`}>
-              {!compactHeader && (
-                <header className="admin-workspace-header">
-                  <div className="admin-workspace-heading">
-                    <div className="admin-workspace-eyebrow">
-                      <ShieldCheck size={15} aria-hidden="true" />
-                      <span>{copy.eyebrow}</span>
-                    </div>
-                    <h1 className="admin-workspace-title">{copy.title}</h1>
-                    <p className="admin-workspace-subtitle">{copy.subtitle}</p>
-                  </div>
-                  <div className="admin-workspace-scope" aria-label="Alcance de la cuenta">
-                    <span className="admin-scope-dot" aria-hidden="true" />
-                    <span>Superadministrador</span>
-                  </div>
-                </header>
-              )}
-
-              <div className="admin-workspace-content">{children}</div>
-            </div>
-          </div>
-        </div>
-      </AppShell>
+      <SuperadminWorkspace area={area} compactHeader={compactHeader}>
+        {children}
+      </SuperadminWorkspace>
     );
   }
 
@@ -171,15 +236,68 @@ export function AdminShell({
   );
 }
 
+function SuperadminWorkspace({
+  area,
+  children,
+  compactHeader,
+}: {
+  area: AdminArea;
+  children: ReactNode;
+  compactHeader: boolean;
+}) {
+  const copy = areaCopy[area];
+  const etiquetaCarga = useIndicadorCargaSuperadmin();
+
+  return (
+    <AppShell
+      wide
+      variant="superadmin"
+      adminPanelActive
+      headerActions={<SuperadminNotificationControl />}
+    >
+      <div className="superadmin-layout-root">
+        <AdminSidebar />
+        <div className="superadmin-layout-main">
+          <div className={`admin-workspace admin-workspace-${area} superadmin-surface`}>
+            {!etiquetaCarga && !compactHeader && (
+              <header className="admin-workspace-header">
+                <div className="admin-workspace-heading">
+                  <div className="admin-workspace-eyebrow">
+                    <ShieldCheck size={15} aria-hidden="true" />
+                    <span>{copy.eyebrow}</span>
+                  </div>
+                  <h1 className="admin-workspace-title">{copy.title}</h1>
+                  <p className="admin-workspace-subtitle">{copy.subtitle}</p>
+                </div>
+                <div className="admin-workspace-scope" aria-label="Alcance de la cuenta">
+                  <span className="admin-scope-dot" aria-hidden="true" />
+                  <span>Superadministrador</span>
+                </div>
+              </header>
+            )}
+
+            <div className="admin-workspace-content" aria-busy={Boolean(etiquetaCarga)}>
+              {etiquetaCarga ? (
+                <div className="superadmin-navigation-loading" role="status" aria-live="polite">
+                  <span className="superadmin-navigation-loading-spinner" aria-hidden="true" />
+                  <p className="superadmin-navigation-loading-label">Cargando {etiquetaCarga}...</p>
+                </div>
+              ) : (
+                children
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
 export function AdminGate({ access, children }: { access: AdminAccess; children: ReactNode }) {
   const { usuario, esAdminVereda, esSuperadmin, solicitudPendiente, cargandoAcceso } = useAuth();
 
   if (cargandoAcceso) {
-    return (
-      <AppShell>
-        <Vacio texto="Cargando tu acceso administrativo…" />
-      </AppShell>
-    );
+    return <EstadoCargaAdministrativa />;
   }
 
   if (!usuario) {
