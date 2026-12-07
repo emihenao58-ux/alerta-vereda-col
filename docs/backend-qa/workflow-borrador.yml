@@ -1,0 +1,77 @@
+# OBSOLETO — no copiar a .github/workflows/. Léase docs/backend-qa/05-ci.md.
+#
+# Este borrador de la Fase 3 quedó desfasado por las decisiones D1–D7 de la
+# Etapa 4.0: usa ubuntu-latest, Node 20, acciones sin fijar por SHA y
+# supabase/setup-cli (acción de terceros descartada). El workflow real se
+# escribirá en la Etapa 4.2 con ubuntu-24.04, Node 22.23.4, el instalador por
+# binario con SHA-256 y el verificador de conteos.
+#
+# BORRADOR NO ACTIVO — Línea 03.
+#
+# Este archivo NO es un workflow de GitHub. Vive en docs/backend-qa/ a propósito:
+# la carpeta .github/workflows/ no se toca en esta fase. Copiarlo allí, activarlo
+# o ejecutarlo requiere autorización expresa y pertenece a la Fase 4.
+#
+# Objetivo previsto: validar en CI que el laboratorio arranca y que las pruebas de
+# base de datos pasan, sin secretos, sin proyectos remotos y sin interfaz gráfica.
+#
+# Pendiente antes de activarlo: fijar por SHA el resto de acciones (checkout,
+# setup-node), decidir si corre en pull_request, push a main o ambos, y comprobar
+# el comportamiento real en ubuntu-latest (x86-64), que no se ha probado.
+#
+# El laboratorio corre en el modo predeterminado, que excluye Studio y
+# postgres-meta. No se usa "estudio encender" en CI: la interfaz no aporta nada
+# en un runner y solo consume memoria. El orquestador crea la red aislada
+# (alertavereda-lab-qa-net, publicación en 127.0.0.1) antes de arrancar, así que
+# no hace falta ningún paso de red aparte.
+
+name: backend-qa (borrador)
+
+on:
+  pull_request:
+    paths:
+      - "scripts/backend-qa/**"
+      - "docs/backend-qa/**"
+
+permissions:
+  contents: read
+
+jobs:
+  laboratorio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4 # TODO: fijar por SHA antes de activar
+
+      - uses: actions/setup-node@v4 # TODO: fijar por SHA antes de activar
+        with:
+          node-version: "20"
+
+      # Versión fijada; el SHA corresponde a la etiqueta v3 de la acción.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 3.5.0
+
+      - name: Comprobar entorno y ejecutar las pruebas de los scripts
+        run: |
+          supabase telemetry disable
+          node scripts/backend-qa/laboratorio.mjs verificar
+          node --test scripts/backend-qa/*.test.mjs
+
+      - name: Preparar la red y arrancar el laboratorio (sin Studio)
+        run: |
+          node scripts/backend-qa/laboratorio.mjs red
+          node scripts/backend-qa/laboratorio.mjs arrancar
+          node scripts/backend-qa/laboratorio.mjs publicacion
+
+      - name: Pruebas pgTAP
+        run: node scripts/backend-qa/laboratorio.mjs pruebas
+
+      - name: Lint consultivo
+        run: node scripts/backend-qa/laboratorio.mjs lint
+
+      # Si queda algún contenedor del laboratorio, "detener" devuelve código 1 y
+      # el job falla a propósito: una parada incompleta es un fallo, no un aviso.
+      - name: Detener y verificar que no queda ningún contenedor
+        if: always()
+        run: node scripts/backend-qa/laboratorio.mjs detener
