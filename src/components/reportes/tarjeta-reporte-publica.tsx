@@ -38,6 +38,7 @@ export function TarjetaReportePublica({
   contextoSuperadmin,
   tipoRegistroAdmin,
   estadoAdminOverride,
+  veredaId,
 }: {
   publicacion: MiVeredaPublicacion;
   mostrarCategoria: boolean;
@@ -49,6 +50,7 @@ export function TarjetaReportePublica({
   contextoSuperadmin?: ContextoAdminReportes | undefined;
   tipoRegistroAdmin?: TipoRegistroAdminHistorial;
   estadoAdminOverride?: "rechazado" | undefined;
+  veredaId?: string | undefined;
 }) {
   const estado = estadoPublicoOverride ?? estadoPublicoDe(publicacion);
   if (!estado && !estadoAdminOverride) return null;
@@ -80,6 +82,7 @@ export function TarjetaReportePublica({
           tabla: publicacion.publicacion_tabla,
           contexto: contextoSuperadmin,
           registro: tipoRegistroAdmin,
+          veredaId,
         }}
         className="reporte-card-publico-hit-area"
         aria-label={`Abrir detalle ${contextoSuperadmin === "historial" ? "del registro" : "del reporte"}: ${publicacion.titulo}`}

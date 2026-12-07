@@ -652,6 +652,7 @@ function Auth() {
         // El flujo normal continúa aunque sessionStorage no esté disponible.
       }
       beginLoginSplash();
+      if (esSuperadmin) void navigate({ to: "/admin/gestion" });
       return;
     }
 
@@ -663,7 +664,7 @@ function Auth() {
       setLoginPasswordEnCurso(false);
       setCargando(false);
       beginLoginSplash(undefined, true);
-      void navigate({ to: "/" });
+      void navigate({ to: esSuperadmin ? "/admin/gestion" : "/" });
     }
   }, [cargandoAcceso, esAdminVereda, esSuperadmin, loginPendiente, navigate, perfil, usuario]);
 

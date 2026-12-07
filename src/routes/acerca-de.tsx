@@ -15,10 +15,13 @@ import {
   UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AppShell } from "@/components/app-shell";
+import { CuentaSeccionShell } from "@/components/admin/superadmin-account-section";
+import { useRetornoCuentaSuperadmin } from "@/hooks/use-superadmin-account-return";
 import { ModuleSectionHeading } from "@/components/module-section-heading";
+import { validarBusquedaCuentaSuperadmin } from "@/lib/superadmin-account-return";
 
 export const Route = createFileRoute("/acerca-de")({
+  validateSearch: validarBusquedaCuentaSuperadmin,
   component: AcercaDePage,
 });
 
@@ -65,10 +68,17 @@ const AVISO_LEGAL =
 const AVISO_OPINION = "Esta opción estará disponible próximamente.";
 
 function AcercaDePage() {
+  const { returnTo } = Route.useSearch();
+  const retorno = useRetornoCuentaSuperadmin(returnTo);
+
   return (
-    <AppShell>
+    <CuentaSeccionShell>
       <section className="acerca-de-page" aria-labelledby="m4-section-heading-title">
-        <ModuleSectionHeading title="Acerca de AlertaVereda" />
+        <ModuleSectionHeading
+          title="Acerca de AlertaVereda"
+          onBack={retorno.onBack}
+          backLabel={retorno.esSuperadmin ? retorno.backLabel : undefined}
+        />
 
         <header className="acerca-de-identity">
           <img
@@ -259,6 +269,6 @@ function AcercaDePage() {
           </button>
         </section>
       </section>
-    </AppShell>
+    </CuentaSeccionShell>
   );
 }
