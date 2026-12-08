@@ -1,17 +1,8 @@
 {
   "esquema": 1,
-  "actualizada": "2026-12-07",
+  "actualizada": "2026-12-08",
   "nota": "Línea base temporal de la Etapa 4.5. Cada entrada declara una excepción con justificación, condición de revisión y vencimiento. Cada justificación empieza por su categoría: «Aplicabilidad descartada» (la vulnerabilidad no puede afectar al producto desplegado) o «Explotabilidad no demostrada» (el paquete sí forma parte del runtime y falta demostrar una ruta de ataque). No sustituye a la remediación: la Etapa 4.6 debe reducir el inventario.",
   "entradas": [
-    {
-      "ghsa": "ghsa-587h-7wmj-h5pm",
-      "paquete": "vite",
-      "version": "8.2.0",
-      "severidad": "high",
-      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
-      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
-      "vence": "2026-12-31"
-    },
     {
       "ghsa": "ghsa-mrhx-c7xc-m3w5",
       "paquete": "zod",
@@ -55,51 +46,6 @@
       "severidad": "moderate",
       "justificacion": "Aplicabilidad descartada. La 10.2.6 está dentro de >=7.0.0 <11.0.1 (y del segundo rango <=11.0.7) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs.",
       "condicionRevision": "Retirar al actualizar minimatch a >=11.0.8 (llega con eslint).",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-rq7h-c2jc-7f22",
-      "paquete": "vite",
-      "version": "8.2.0",
-      "severidad": "moderate",
-      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
-      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-698v-4r3x-3vcv",
-      "paquete": "vite",
-      "version": "8.2.0",
-      "severidad": "moderate",
-      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
-      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-r825-w8mm-5pxw",
-      "paquete": "vite",
-      "version": "8.2.0",
-      "severidad": "moderate",
-      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
-      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-vfpm-58rq-9qcg",
-      "paquete": "vite",
-      "version": "8.2.0",
-      "severidad": "moderate",
-      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
-      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-9jrq-w75r-8gcw",
-      "paquete": "vite",
-      "version": "8.2.0",
-      "severidad": "low",
-      "justificacion": "Aplicabilidad descartada. La 8.2.0 está dentro de >=8.2.0 <=8.2.3 y los avisos afectan al servidor de desarrollo o de vista previa de Vite (server.fs y middleware propio), que no forma parte del despliegue de Vercel; lo desplegado es la compilación. En los tres avisos heredados de launch-editor, la ruta solo se alcanza desde ese mismo servidor.",
-      "condicionRevision": "Retirar al actualizar vite a >=8.2.4.",
       "vence": "2026-12-31"
     }
   ]
