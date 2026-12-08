@@ -1,0 +1,17 @@
+{
+  "_nota": "Conteos esperados de las suites del laboratorio. Si se añade, se elimina o se omite una prueba, el verificador falla a propósito: actualizar este archivo es una decisión deliberada y revisable, no un ajuste automático.",
+  "version": 1,
+  "node": {
+    "pruebas": 155
+  },
+  "pgtap": {
+    "suites": 6,
+    "comprobaciones": 97
+  },
+  "api": {
+    "comprobaciones": 13
+  },
+  "controles": {
+    "controles": 14
+  }
+}
