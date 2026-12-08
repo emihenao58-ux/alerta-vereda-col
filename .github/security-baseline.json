@@ -2,33 +2,5 @@
   "esquema": 1,
   "actualizada": "2026-12-08",
   "nota": "Línea base temporal de la Etapa 4.5. Cada entrada declara una excepción con justificación, condición de revisión y vencimiento. Cada justificación empieza por su categoría: «Aplicabilidad descartada» (la vulnerabilidad no puede afectar al producto desplegado) o «Explotabilidad no demostrada» (el paquete sí forma parte del runtime y falta demostrar una ruta de ataque). No sustituye a la remediación: la Etapa 4.6 debe reducir el inventario.",
-  "entradas": [
-    {
-      "ghsa": "ghsa-mrhx-c7xc-m3w5",
-      "paquete": "zod",
-      "version": "3.25.76",
-      "severidad": "high",
-      "justificacion": "Aplicabilidad descartada. La 3.25.76 está dentro de <4.6.6, pero zod está declarada como dependencia directa y no se importa en ningún archivo de src, scripts ni e2e: no se ejecuta en ningún entorno. El agotamiento de memoria descrito exige validar colecciones sobredimensionadas con límites fijados por un atacante y esa ruta no existe sin código que la use.",
-      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta alcanzable.",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-mrhx-c7xc-m3w5",
-      "paquete": "zod",
-      "version": "4.4.3",
-      "severidad": "high",
-      "justificacion": "Aplicabilidad descartada. La 4.4.3 está dentro de <4.6.6 y es una copia transitiva de compilación (la traen @tanstack/router-generator y @tanstack/router-plugin), no de runtime: no se carga en la aplicación desplegada. El agotamiento de memoria descrito exige validar colecciones sobredimensionadas con límites fijados por un atacante y esa ruta no existe en el proceso de compilación.",
-      "condicionRevision": "Retirar al unificar zod en >=4.6.6 o al confirmar una ruta alcanzable.",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-mrhx-c7xc-m3w5",
-      "paquete": "zod",
-      "version": "4.6.5",
-      "severidad": "high",
-      "justificacion": "Aplicabilidad descartada. La 4.6.5 está dentro de <4.6.6 y es una copia transitiva de compilación (la trae @tanstack/start-plugin-core), no de runtime: no se carga en la aplicación desplegada. El agotamiento de memoria descrito exige validar colecciones sobredimensionadas con límites fijados por un atacante y esa ruta no existe en el proceso de compilación.",
-      "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta alcanzable.",
-      "vence": "2026-12-31"
-    }
-  ]
+  "entradas": []
 }
