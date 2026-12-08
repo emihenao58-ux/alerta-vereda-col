@@ -54,6 +54,24 @@ const PGTAP_OK = [
   "Target: local stack (127.0.0.1:54332)",
 ].join("\n");
 
+/**
+ * Salida real de `supabase test db` en el runner (run 47933341787): rutas
+ * absolutas y puntos de relleno para alinear los resultados. El verificador
+ * anterior exigía exactamente dos puntos y solo reconocía una línea.
+ */
+const PGTAP_REAL = [
+  "/home/runner/work/alerta-vereda-col/alerta-vereda-col/scripts/backend-qa/lab/supabase/tests/lab_10_estructura_test.sql ..... ok",
+  "/home/runner/work/alerta-vereda-col/alerta-vereda-col/scripts/backend-qa/lab/supabase/tests/lab_20_crud_test.sql ........... ok",
+  "/home/runner/work/alerta-vereda-col/alerta-vereda-col/scripts/backend-qa/lab/supabase/tests/lab_30_funciones_test.sql ...... ok",
+  "/home/runner/work/alerta-vereda-col/alerta-vereda-col/scripts/backend-qa/lab/supabase/tests/lab_40_rls_test.sql ............ ok",
+  "/home/runner/work/alerta-vereda-col/alerta-vereda-col/scripts/backend-qa/lab/supabase/tests/lab_50_transacciones_test.sql .. ok",
+  "/home/runner/work/alerta-vereda-col/alerta-vereda-col/scripts/backend-qa/lab/supabase/tests/lab_notas_test.sql ............. ok",
+  "All tests successful.",
+  "Files=6, Tests=97,  1 wallclock secs ( 0.02 usr  0.01 sys +  0.03 cusr  0.02 csys =  0.08 CPU)",
+  "Result: PASS",
+  "Target: local stack (127.0.0.1:54332)",
+].join("\n");
+
 const API_OK = [
   "OK   la API responde en local",
   "OK   RLS oculta filas ajenas",
@@ -189,6 +207,33 @@ test("un informe pgTAP con una suite Failed no se acepta", () => {
   const problemas = validarPgtap(analizarPgtap(conFallo)).join(" ");
   assert.match(problemas, /1 líneas 'Failed'/);
   assert.match(problemas, /contiene 1 líneas '\.sql \.\. ok'/);
+});
+
+test("el formato real de pg_prove con puntos de relleno se acepta", () => {
+  const analisis = analizarPgtap(PGTAP_REAL);
+  assert.equal(analisis.archivos, 6);
+  assert.equal(analisis.comprobaciones, 97);
+  assert.equal(analisis.suitesOk, 6);
+  assert.equal(analisis.targetLocal, true);
+  assert.deepEqual(validarPgtap(analisis), []);
+});
+
+test("un informe real con una de las seis líneas ausente no se acepta", () => {
+  const incompleto = PGTAP_REAL.split("\n")
+    .filter((linea) => !linea.includes("lab_notas_test.sql"))
+    .join("\n");
+  const problemas = validarPgtap(analizarPgtap(incompleto)).join(" ");
+  assert.match(problemas, /declara 6 archivos y contiene 5 líneas/);
+});
+
+test("una suite fallida en el formato real no se acepta", () => {
+  const conFallo = PGTAP_REAL.replace(
+    "lab_40_rls_test.sql ............ ok",
+    "lab_40_rls_test.sql ............ Failed 2/13 subtests",
+  );
+  const problemas = validarPgtap(analizarPgtap(conFallo)).join(" ");
+  assert.match(problemas, /1 líneas 'Failed'/);
+  assert.match(problemas, /contiene 5 líneas/);
 });
 
 test("analizarResumen lee la línea final y las evidencias de la API", () => {

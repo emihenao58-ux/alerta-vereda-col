@@ -199,8 +199,9 @@ export function analizarPgtap(texto) {
       archivos.add(Number(totales[1]));
       comprobaciones.add(Number(totales[2]));
     }
-    // Una línea por archivo: "<ruta>/lab_x_test.sql .. ok".
-    if (/^\s*\S+\.sql\s+\.\.\s+ok\s*$/.test(linea)) suitesOk += 1;
+    // Una línea por archivo: "<ruta>/lab_x_test.sql ..... ok". pg_prove alinea
+    // las columnas con puntos de relleno, así que se admiten dos o más.
+    if (/^\s*\S+\.sql\s+\.{2,}\s+ok\s*$/.test(linea)) suitesOk += 1;
     if (/^\s*not ok\b/.test(linea)) noOk += 1;
     if (/\bFailed\b/.test(linea)) fallidas += 1;
     const resultado = linea.match(/^\s*Result:\s*(\S+)\s*$/);
