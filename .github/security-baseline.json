@@ -29,24 +29,6 @@
       "justificacion": "Aplicabilidad descartada. La 4.6.5 está dentro de <4.6.6 y es una copia transitiva de compilación (la trae @tanstack/start-plugin-core), no de runtime: no se carga en la aplicación desplegada. El agotamiento de memoria descrito exige validar colecciones sobredimensionadas con límites fijados por un atacante y esa ruta no existe en el proceso de compilación.",
       "condicionRevision": "Retirar al actualizar zod a >=4.6.6 o al confirmar una ruta alcanzable.",
       "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-g3hv-75wg-m249",
-      "paquete": "minimatch",
-      "version": "10.2.6",
-      "severidad": "moderate",
-      "justificacion": "Aplicabilidad descartada. La 10.2.6 está dentro de >=7.0.0 <11.0.1 (y del segundo rango <=11.0.7) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs.",
-      "condicionRevision": "Retirar al actualizar minimatch a >=11.0.8 (llega con eslint).",
-      "vence": "2026-12-31"
-    },
-    {
-      "ghsa": "ghsa-c859-jr93-m5j4",
-      "paquete": "minimatch",
-      "version": "10.2.6",
-      "severidad": "moderate",
-      "justificacion": "Aplicabilidad descartada. La 10.2.6 está dentro de >=7.0.0 <11.0.1 (y del segundo rango <=11.0.7) y solo alcanzable desde devDependencies, por lo que no entra en el grafo de producción (`bun audit --production` no la reporta). Es una herramienta de lint y de globs.",
-      "condicionRevision": "Retirar al actualizar minimatch a >=11.0.8 (llega con eslint).",
-      "vence": "2026-12-31"
     }
   ]
 }
