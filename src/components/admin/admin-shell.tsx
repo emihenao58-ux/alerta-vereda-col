@@ -43,6 +43,8 @@ function etiquetaSeccionSuperadmin(pathname: string, search: unknown): string | 
   if (ruta === "/admin/veredas") return "Veredas";
   if (ruta === "/admin/mapa") return "Mapa";
   if (ruta === "/admin/configuracion") return "Configuración";
+  if (ruta === "/admin/administradores") return "Administradores";
+  if (ruta === "/admin/solicitudes") return "Solicitudes";
   if (ruta === "/admin/jac-superadmin") return "Panel JAC superadmin";
   if (ruta === "/mis-reportes") return "Mis reportes";
   if (ruta === "/acerca-de") return "Acerca de AlertaVereda";

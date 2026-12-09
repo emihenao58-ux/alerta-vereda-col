@@ -65,12 +65,29 @@ test.describe("Sesión administrativa simulada", () => {
     await expect(page.getByRole("heading", { name: "Bienvenido, superadmin" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Supervisión del sistema" })).toBeVisible();
 
-    // 5. Navegación del cliente dentro del panel con la sesión activa: el menú
-    //    administrativo sigue disponible y la sección cambia sin perder sesión.
+    // 5. La ruta independiente de Administradores conserva la sesión activa.
     await page.getByRole("link", { name: "Administradores", exact: true }).click();
-    await expect(page).toHaveURL(/#administradores$/);
-    await expect(page.getByRole("heading", { name: "Supervisión del sistema" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Administradores de vereda" })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/administradores$/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Administradores de vereda", exact: true }),
+    ).toBeVisible();
+    const tabAdministradores = page.getByRole("tab", { name: "Administradores", exact: true });
+    await expect(tabAdministradores).toBeVisible();
+    await expect(tabAdministradores).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Inicia sesión para continuar" }),
+    ).toHaveCount(0);
+    const sesionTrasNavegacion = await page.evaluate(
+      (clave) => window.localStorage.getItem(clave),
+      CLAVE_SESION,
+    );
+    const sesionNavegacion = JSON.parse(sesionTrasNavegacion ?? "{}") as {
+      access_token?: string;
+    };
+    expect(sesionNavegacion.access_token).toBe(sesion.access_token);
+    expect(simulador.inicioSesion, "navegar no debe solicitar otro inicio de sesión").toHaveLength(
+      1,
+    );
 
     expect(errores, `Errores de consola:\n${errores.join("\n")}`).toEqual([]);
     expect(guardia.violaciones(), "no debe haber peticiones fuera del entorno ficticio").toEqual(

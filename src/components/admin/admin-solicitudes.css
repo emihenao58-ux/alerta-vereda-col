@@ -1,0 +1,948 @@
+.admin-solicitudes {
+  display: grid;
+  gap: 1rem;
+  color: var(--tinta);
+}
+
+.admin-solicitudes-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0 0.2rem;
+}
+
+.admin-solicitudes-eyebrow,
+.admin-solicitudes-detail-kicker {
+  margin: 0 0 0.3rem;
+  color: var(--bosque);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-solicitudes-heading h1 {
+  margin: 0;
+  color: var(--tinta);
+  font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+  line-height: 1.15;
+}
+
+.admin-solicitudes-description {
+  max-width: 52rem;
+  margin: 0.55rem 0 0;
+  color: var(--tinta-suave);
+  line-height: 1.55;
+}
+
+.admin-solicitudes-demo-banner,
+.admin-solicitudes-context-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--atencion) 45%, var(--border));
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--atencion) 12%, var(--card));
+  padding: 0.8rem 0.95rem;
+  color: var(--tinta);
+}
+
+.admin-solicitudes-demo-banner svg,
+.admin-solicitudes-context-note svg {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  color: var(--atencion);
+}
+
+.admin-solicitudes-demo-banner p,
+.admin-solicitudes-context-note {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.admin-solicitudes-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.admin-solicitudes-metric,
+.admin-solicitudes-filters,
+.admin-solicitudes-list-panel,
+.admin-solicitudes-detail-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: 0 5px 18px rgb(28 46 34 / 5%);
+}
+
+.dark .admin-solicitudes-metric,
+.dark .admin-solicitudes-filters,
+.dark .admin-solicitudes-list-panel,
+.dark .admin-solicitudes-detail-panel {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.admin-solicitudes-metric {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem;
+}
+
+.admin-solicitudes-metric-icon {
+  display: grid;
+  width: 2.65rem;
+  height: 2.65rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--bosque) 13%, var(--card));
+  color: var(--bosque);
+}
+
+.admin-solicitudes-metric-icon.is-pending {
+  background: color-mix(in srgb, var(--atencion) 16%, var(--card));
+  color: var(--atencion);
+}
+
+.admin-solicitudes-metric-icon.is-month {
+  background: color-mix(in srgb, var(--normal) 15%, var(--card));
+  color: var(--normal);
+}
+
+.admin-solicitudes-metric p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.admin-solicitudes-metric strong {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--tinta);
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.admin-solicitudes-metric small {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--tinta-suave);
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.admin-solicitudes-filters {
+  display: grid;
+  grid-template-columns: minmax(13rem, 1.5fr) minmax(10rem, 1fr) minmax(9rem, 0.8fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.9rem;
+}
+
+.admin-solicitudes-filters label,
+.admin-solicitudes-reject-dialog-form label {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+  color: var(--tinta-suave);
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.admin-solicitudes-filters input,
+.admin-solicitudes-filters select,
+.admin-solicitudes-reject-dialog-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--background);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.admin-solicitudes-filters select {
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+}
+
+.admin-solicitudes-search > span:first-child {
+  color: var(--tinta-suave);
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+
+.admin-solicitudes-input-wrap {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--background);
+  padding: 0 0.7rem;
+  color: var(--tinta-suave);
+}
+
+.admin-solicitudes-input-wrap input {
+  min-height: 2.6rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.admin-solicitudes-clear,
+.admin-solicitudes-pagination button,
+.admin-solicitudes-state button,
+.admin-solicitudes-technical button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: var(--card);
+  padding: 0.55rem 0.8rem;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-solicitudes-clear:disabled,
+.admin-solicitudes-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.admin-solicitudes-workspace {
+  display: grid;
+  grid-template-columns: minmax(19rem, 0.92fr) minmax(0, 1.38fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.admin-solicitudes-list-panel,
+.admin-solicitudes-detail-panel {
+  overflow: hidden;
+}
+
+.admin-solicitudes-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  border-bottom: 1px solid var(--border);
+  padding: 1rem;
+}
+
+.admin-solicitudes-panel-heading h2,
+.admin-solicitudes-detail-section h3,
+.admin-solicitudes-reason h3,
+.admin-solicitudes-timeline-section h3,
+.admin-solicitudes-actions h3 {
+  margin: 0;
+  color: var(--tinta);
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.admin-solicitudes-panel-heading p {
+  margin: 0.3rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.8rem;
+}
+
+.admin-solicitudes-total-badge {
+  display: grid;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--muted);
+  color: var(--tinta);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.admin-solicitudes-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.65rem;
+  list-style: none;
+}
+
+.admin-solicitudes-list-item {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  background: transparent;
+  padding: 0.75rem;
+  color: var(--tinta);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.admin-solicitudes-list-item:hover,
+.admin-solicitudes-list-item.is-selected {
+  border-color: color-mix(in srgb, var(--bosque) 45%, var(--border));
+  background: color-mix(in srgb, var(--bosque) 8%, var(--card));
+}
+
+.admin-solicitudes-list-avatar,
+.admin-solicitudes-detail-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bosque) 14%, var(--card));
+  color: var(--bosque);
+}
+
+.admin-solicitudes-list-avatar {
+  width: 2.55rem;
+  height: 2.55rem;
+}
+
+.admin-solicitudes-list-copy {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 0.24rem;
+}
+
+.admin-solicitudes-list-name,
+.admin-solicitudes-list-village {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-solicitudes-list-name {
+  color: var(--tinta);
+  font-size: 0.91rem;
+  font-weight: 750;
+}
+
+.admin-solicitudes-list-village {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--tinta-suave);
+  font-size: 0.77rem;
+}
+
+.admin-solicitudes-list-village svg {
+  flex: 0 0 auto;
+}
+
+.admin-solicitudes-list-date {
+  align-self: start;
+  color: var(--tinta-suave);
+  font-size: 0.69rem;
+  white-space: nowrap;
+}
+
+.admin-solicitudes-status {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.69rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.admin-solicitudes-status.is-pendiente {
+  border-color: color-mix(in srgb, var(--atencion) 38%, var(--border));
+  background: color-mix(in srgb, var(--atencion) 13%, var(--card));
+  color: var(--atencion);
+}
+
+.admin-solicitudes-status.is-aprobada {
+  border-color: color-mix(in srgb, var(--normal) 38%, var(--border));
+  background: color-mix(in srgb, var(--normal) 12%, var(--card));
+  color: var(--normal);
+}
+
+.admin-solicitudes-status.is-rechazada,
+.admin-solicitudes-status.is-suspendida,
+.admin-solicitudes-status.is-retirada {
+  border-color: color-mix(in srgb, var(--urgente) 38%, var(--border));
+  background: color-mix(in srgb, var(--urgente) 12%, var(--card));
+  color: var(--urgente);
+}
+
+.admin-solicitudes-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  border-top: 1px solid var(--border);
+  padding: 0.8rem 1rem;
+  color: var(--tinta-suave);
+  font-size: 0.73rem;
+}
+
+.admin-solicitudes-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.admin-solicitudes-pagination button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.58rem;
+  font-size: 0.72rem;
+}
+
+.admin-solicitudes-pagination [aria-current="page"] {
+  color: var(--tinta);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.admin-solicitudes-detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  border-bottom: 1px solid var(--border);
+  padding: 1.05rem;
+}
+
+.admin-solicitudes-detail-avatar {
+  width: 3.1rem;
+  height: 3.1rem;
+}
+
+.admin-solicitudes-detail-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-solicitudes-detail-title-wrap h2 {
+  margin: 0;
+  color: var(--tinta);
+  font-size: 1.15rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.admin-solicitudes-detail-title-wrap > p:last-child:not(.admin-solicitudes-detail-kicker) {
+  margin: 0.25rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.82rem;
+}
+
+.admin-solicitudes-detail-section,
+.admin-solicitudes-timeline-section,
+.admin-solicitudes-actions {
+  padding: 1rem 1.05rem;
+}
+
+.admin-solicitudes-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+  margin: 0.8rem 0 0;
+}
+
+.admin-solicitudes-contact-grid > div {
+  min-width: 0;
+}
+
+.admin-solicitudes-contact-grid dt {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--tinta-suave);
+  font-size: 0.73rem;
+  font-weight: 750;
+}
+
+.admin-solicitudes-contact-grid dt svg {
+  flex: 0 0 auto;
+  color: var(--bosque);
+}
+
+.admin-solicitudes-contact-grid dd {
+  margin: 0.28rem 0 0 1.25rem;
+  color: var(--tinta);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.admin-solicitudes-reason {
+  margin: 0 1.05rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--bosque) 30%, var(--border));
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--bosque) 6%, var(--card));
+  padding: 0.8rem 0.9rem;
+}
+
+.admin-solicitudes-reason p {
+  margin: 0.45rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-solicitudes-context-note {
+  margin: 0.85rem 1.05rem 0;
+  font-size: 0.79rem;
+}
+
+.admin-solicitudes-timeline-section {
+  border-top: 1px solid var(--border);
+}
+
+.admin-solicitudes-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-solicitudes-timeline li {
+  position: relative;
+  display: grid;
+  min-height: 3.1rem;
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0.65rem;
+  padding-bottom: 0.72rem;
+}
+
+.admin-solicitudes-timeline li:not(:last-child)::after {
+  position: absolute;
+  top: 1.2rem;
+  bottom: 0;
+  left: 0.68rem;
+  width: 2px;
+  background: var(--border);
+  content: "";
+}
+
+.admin-solicitudes-timeline-marker {
+  z-index: 1;
+  display: grid;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--tinta-suave);
+}
+
+.admin-solicitudes-timeline li.is-completado .admin-solicitudes-timeline-marker {
+  border-color: var(--normal);
+  background: var(--normal);
+  color: var(--primary-foreground);
+}
+
+.admin-solicitudes-timeline li.is-actual .admin-solicitudes-timeline-marker {
+  border-color: var(--atencion);
+  color: var(--atencion);
+}
+
+.admin-solicitudes-timeline li.is-rechazado .admin-solicitudes-timeline-marker {
+  border-color: var(--urgente);
+  background: var(--urgente);
+  color: var(--destructive-foreground);
+}
+
+.admin-solicitudes-timeline li.is-pendiente > div {
+  color: var(--tinta-suave);
+  opacity: 0.76;
+}
+
+.admin-solicitudes-timeline li > div {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  padding-top: 0.05rem;
+}
+
+.admin-solicitudes-timeline strong {
+  color: var(--tinta);
+  font-size: 0.81rem;
+}
+
+.admin-solicitudes-timeline time,
+.admin-solicitudes-timeline p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.admin-solicitudes-technical {
+  margin: 0 1.05rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--muted) 22%, var(--card));
+}
+
+.admin-solicitudes-technical summary {
+  min-height: 2.8rem;
+  padding: 0.78rem 0.85rem;
+  color: var(--tinta);
+  font-size: 0.82rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-solicitudes-technical > div {
+  display: grid;
+  gap: 0.35rem;
+  border-top: 1px solid var(--border);
+  padding: 0.8rem;
+}
+
+.admin-solicitudes-technical p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.admin-solicitudes-technical code {
+  display: block;
+  overflow-wrap: anywhere;
+  border-radius: 0.45rem;
+  background: var(--background);
+  padding: 0.55rem;
+  color: var(--tinta);
+  font-size: 0.75rem;
+}
+
+.admin-solicitudes-technical button {
+  justify-self: start;
+  min-height: 2.4rem;
+  margin-top: 0.2rem;
+}
+
+.admin-solicitudes-actions {
+  display: grid;
+  gap: 0.65rem;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 18%, var(--card));
+}
+
+.admin-solicitudes-approve,
+.admin-solicitudes-reject {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.admin-solicitudes-approve {
+  background: var(--bosque);
+  color: var(--primary-foreground);
+}
+
+.admin-solicitudes-reject {
+  border-color: color-mix(in srgb, var(--urgente) 35%, var(--border));
+  background: color-mix(in srgb, var(--urgente) 12%, var(--card));
+  color: var(--urgente);
+}
+
+.admin-solicitudes-reject-dialog {
+  width: calc(100vw - 2rem);
+  max-width: 32rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 1.25rem;
+  color: var(--tinta);
+}
+
+.admin-solicitudes-reject-dialog-header {
+  gap: 0.55rem;
+  padding-right: 1.5rem;
+  text-align: left;
+}
+
+.admin-solicitudes-reject-dialog-header h2 {
+  color: var(--tinta);
+  line-height: 1.3;
+}
+
+.admin-solicitudes-reject-dialog-header p {
+  color: var(--tinta-suave);
+  line-height: 1.45;
+}
+
+.admin-solicitudes-reject-dialog-form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.admin-solicitudes-reject-dialog-form textarea {
+  min-height: 6rem;
+  padding: 0.65rem 0.75rem;
+  resize: vertical;
+}
+
+.admin-solicitudes-reject-dialog-footer {
+  gap: 0.55rem;
+  margin-top: 0.15rem;
+}
+
+.admin-solicitudes-reject-dialog-cancel,
+.admin-solicitudes-reject-dialog-confirm {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  padding: 0.6rem 0.85rem;
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-solicitudes-reject-dialog-cancel {
+  background: var(--card);
+  color: var(--tinta);
+}
+
+.admin-solicitudes-reject-dialog-confirm {
+  border-color: var(--urgente);
+  background: var(--urgente);
+  color: var(--destructive-foreground);
+}
+
+.admin-solicitudes-reject-dialog :is(button, textarea):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.admin-solicitudes-reject-dialog :is(button, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-solicitudes-approve:disabled,
+.admin-solicitudes-reject:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+.admin-solicitudes-blocked-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 0;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--urgente) 11%, var(--card));
+  padding: 0.65rem 0.7rem;
+  color: var(--tinta);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.admin-solicitudes-blocked-note svg {
+  flex: 0 0 auto;
+  color: var(--urgente);
+}
+
+.admin-solicitudes-state {
+  display: grid;
+  min-height: 14rem;
+  justify-items: center;
+  align-content: center;
+  gap: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 1.5rem;
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.admin-solicitudes-state h2,
+.admin-solicitudes-state p {
+  margin: 0;
+}
+
+.admin-solicitudes-state h2 {
+  color: var(--tinta);
+  font-size: 1.05rem;
+}
+
+.admin-solicitudes-state p {
+  max-width: 34rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.admin-solicitudes-state.is-error svg {
+  color: var(--urgente);
+}
+
+.admin-solicitudes-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--border);
+  border-top-color: var(--bosque);
+  border-radius: 50%;
+  animation: admin-solicitudes-spin 0.8s linear infinite;
+}
+
+@keyframes admin-solicitudes-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.admin-solicitudes :is(button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .admin-solicitudes-workspace {
+    grid-template-columns: minmax(16rem, 0.9fr) minmax(0, 1.1fr);
+  }
+
+  .admin-solicitudes-filters {
+    grid-template-columns: minmax(12rem, 1.4fr) minmax(9rem, 1fr) minmax(8rem, 0.8fr);
+  }
+
+  .admin-solicitudes-clear {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-solicitudes-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-solicitudes-detail-panel {
+    scroll-margin-top: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-solicitudes {
+    gap: 0.75rem;
+  }
+
+  .admin-solicitudes-heading h1 {
+    font-size: 1.55rem;
+  }
+
+  .admin-solicitudes-description {
+    font-size: 0.88rem;
+  }
+
+  .admin-solicitudes-metrics {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .admin-solicitudes-metric {
+    min-height: 4.4rem;
+    padding: 0.72rem 0.85rem;
+  }
+
+  .admin-solicitudes-metric strong {
+    font-size: 1.25rem;
+  }
+
+  .admin-solicitudes-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.65rem;
+    padding: 0.75rem;
+  }
+
+  .admin-solicitudes-search,
+  .admin-solicitudes-clear {
+    grid-column: 1 / -1;
+  }
+
+  .admin-solicitudes-clear {
+    width: 100%;
+  }
+
+  .admin-solicitudes-list-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.58rem;
+    padding: 0.68rem 0.62rem;
+  }
+
+  .admin-solicitudes-list-date {
+    grid-column: 2;
+    margin-top: -0.35rem;
+  }
+
+  .admin-solicitudes-detail-heading {
+    flex-wrap: wrap;
+    padding: 0.9rem;
+  }
+
+  .admin-solicitudes-detail-heading > .admin-solicitudes-status {
+    margin-left: 3.9rem;
+  }
+
+  .admin-solicitudes-contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+
+  .admin-solicitudes-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-solicitudes-pagination > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-solicitudes-spinner {
+    animation-duration: 2s;
+  }
+
+  .admin-solicitudes-list-item {
+    transition: none;
+  }
+}

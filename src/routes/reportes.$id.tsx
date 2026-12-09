@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { ReportesSurface } from "@/components/reportes/reportes-surface";
 import { ReporteDetalleCompartido } from "@/components/reportes/reporte-detalle-compartido";
+import { HistorialPurga } from "@/components/admin/historial-purga";
 import {
   PublicacionDetalleAcciones,
   ReportePendienteAcciones,
@@ -223,6 +224,16 @@ function ReporteDetalle() {
               <ArrowLeft size={17} aria-hidden="true" /> Volver al Historial
             </Link>
           }
+          acciones={
+            esSuperadmin ? (
+              <HistorialPurga
+                target={{ tipoRegistro: "reporte", id: rechazo.data.id, estado: "rechazado" }}
+                historyId={`reporte-${rechazo.data.id}`}
+                titulo={rechazo.data.titulo}
+                veredaId={veredaId}
+              />
+            ) : null
+          }
         />
       </ReportesSurface>
     );
@@ -304,7 +315,20 @@ function ReporteDetalle() {
         procedenciaAviso={null}
         navegacion={<EnlaceRetorno origen={origen} contexto={contexto} veredaId={veredaId} />}
         acciones={
-          contexto === "publicaciones" && esSuperadmin ? (
+          contexto === "historial" && registro === "publicacion" && esSuperadmin ? (
+            <HistorialPurga
+              target={{
+                tipoRegistro: "publicacion",
+                id: publicacion.publicacion_id,
+                tabla: publicacion.publicacion_tabla,
+                estado: publicacion.resultado ?? "",
+                cerradoEn: publicacion.cerrado_en,
+              }}
+              historyId={`${publicacion.publicacion_tabla}-${publicacion.publicacion_id}`}
+              titulo={publicacion.titulo}
+              veredaId={veredaId}
+            />
+          ) : contexto === "publicaciones" && esSuperadmin ? (
             <PublicacionDetalleAcciones publicacion={publicacion} estado={estado} />
           ) : null
         }

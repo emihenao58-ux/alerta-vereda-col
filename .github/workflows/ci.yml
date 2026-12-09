@@ -221,6 +221,12 @@ jobs:
       - name: Pruebas de paginación administrativa
         run: bun run test:admin-pagination
 
+      - name: Pruebas de administradores y cobertura
+        run: bun run test:admin-administradores
+
+      - name: Pruebas de solicitudes de administradores
+        run: bun run test:admin-solicitudes
+
   # Pruebas de extremo a extremo con Playwright. Independiente de `calidad`:
   # corre en paralelo, no la bloquea ni depende de ella.
   e2e:

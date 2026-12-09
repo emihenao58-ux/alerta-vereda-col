@@ -62,6 +62,8 @@ export function normalizarRetornoSuperadmin(value: unknown): SuperadminReturnTar
       return { href: "/admin/gestion/reportar", label: "Reportar" };
     case "/admin/configuracion":
       return { href: "/admin/configuracion", label: "Configuración administrativa" };
+    case "/admin/solicitudes":
+      return { href: "/admin/solicitudes", label: "Solicitudes" };
     case "/admin/jac-superadmin": {
       const hash = url.hash.slice(1);
       if (hash && hash !== "administradores" && hash !== "solicitudes") return undefined;

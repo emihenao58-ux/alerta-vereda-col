@@ -19,7 +19,7 @@ export function PendingRequestsBadge() {
   const count = solicitudes.data ?? 0;
   return (
     <Link
-      to="/admin/jac-superadmin"
+      to="/admin/solicitudes"
       className="admin-pending-badge"
       aria-label="Revisar solicitudes de administradores"
     >

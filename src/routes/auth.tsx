@@ -32,6 +32,12 @@ import {
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  cargarVeredasParaSolicitud,
+  enviarSolicitudAdminDemo,
+  enviarSolicitudAdminReal,
+  solicitudesAdminDemoHabilitadas,
+} from "@/lib/admin-solicitudes/provider";
 import { AppShell } from "@/components/app-shell";
 import { AdminAccessOptionsPanel } from "@/components/admin/admin-access-options-panel";
 import {
@@ -213,6 +219,7 @@ function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nombre, setNombre] = useState("");
+  const [motivoSolicitud, setMotivoSolicitud] = useState("");
   const [telefono, setTelefono] = useState("");
   const [indicativoTelefono, setIndicativoTelefono] = useState("+57");
   const [confirmarPassword, setConfirmarPassword] = useState("");
@@ -442,6 +449,7 @@ function Auth() {
       setIndicativoTelefono("+57");
       setCargo("");
       setOtroCargo("");
+      setMotivoSolicitud("");
     } else {
       setSolicitudEnviada(false);
     }
@@ -706,13 +714,8 @@ function Auth() {
 
     void (async () => {
       try {
-        const { data, error } = await supabase
-          .from("veredas")
-          .select("id, nombre")
-          .eq("activa", true)
-          .order("nombre");
-        if (error) throw error;
-        if (activo) setVeredas(data ?? []);
+        const data = await cargarVeredasParaSolicitud();
+        if (activo) setVeredas(data);
       } catch {
         if (activo) {
           setErrorCargaVeredas(true);
@@ -759,19 +762,25 @@ function Auth() {
       if (!nombre.trim()) throw new Error("Escribe tu nombre completo.");
       if (!veredaSolicitadaId) throw new Error("Selecciona la vereda que deseas administrar.");
 
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
+      if (solicitudesAdminDemoHabilitadas) {
+        await enviarSolicitudAdminDemo({
+          nombre: nombre.trim(),
+          correo: email.trim(),
+          telefono: telefonoCompleto,
+          cargo,
+          otroCargo: cargo === "otro" ? otroCargo.trim() : "",
+          veredaSolicitadaId,
+          motivo: motivoSolicitud.trim(),
+        });
+      } else {
+        await enviarSolicitudAdminReal({
+          correo: email,
+          contrasena: password,
+          nombre,
+          veredaSolicitadaId,
           emailRedirectTo: `${window.location.origin}/auth`,
-          data: {
-            nombre: nombre.trim(),
-            vereda_solicitada_id: veredaSolicitadaId,
-            solicitud_admin: true,
-          },
-        },
-      });
-      if (error) throw error;
+        });
+      }
       setPassword("");
       setTelefono("");
       setIndicativoTelefono("+57");
@@ -779,6 +788,7 @@ function Auth() {
       setConfirmarPassword("");
       setCargo("");
       setOtroCargo("");
+      setMotivoSolicitud("");
       setSolicitudEnviada(true);
     } catch (err) {
       if (esLoginPassword) {
@@ -871,12 +881,17 @@ function Auth() {
             </span>
             <h1>¡Solicitud enviada!</h1>
             <p className="admin-auth-success-copy">
-              Tu solicitud de acceso como administrador ha sido enviada correctamente. Será revisada
-              por el equipo de AlertaVereda y te notificaremos cuando sea aprobada.
+              {solicitudesAdminDemoHabilitadas
+                ? "Esta fue una simulación DEMO. No se creó una cuenta ni se envió información a ningún servicio."
+                : "Tu solicitud de acceso como administrador ha sido enviada correctamente. Será revisada por el equipo de AlertaVereda y te notificaremos cuando sea aprobada."}
             </p>
             <div className="admin-auth-success-note">
               <Mail size={25} strokeWidth={2} aria-hidden="true" />
-              <p>Te enviaremos un correo cuando tengamos una respuesta sobre tu solicitud.</p>
+              <p>
+                {solicitudesAdminDemoHabilitadas
+                  ? "Los datos ficticios de esta prueba solo existieron en memoria durante la sesión."
+                  : "Te enviaremos un correo cuando tengamos una respuesta sobre tu solicitud."}
+              </p>
             </div>
             <button
               type="button"
@@ -908,6 +923,16 @@ function Auth() {
       />
       {solicitar ? (
         <form className="admin-auth-form-card is-request" onSubmit={enviarConValidacionFrontend}>
+          {solicitudesAdminDemoHabilitadas && (
+            <p
+              className="rounded-xl border border-[color:var(--atencion)] bg-[color:var(--muted)] px-4 py-3 text-sm leading-relaxed text-[color:var(--tinta)]"
+              role="note"
+            >
+              <strong>DEMO aislada · usa datos ficticios.</strong> Este registro no crea una cuenta,
+              no envía correos y no se conecta a Supabase. Los datos de prueba se descartan al
+              recargar.
+            </p>
+          )}
           <section className="admin-auth-form-section">
             <div className="admin-auth-step-heading">
               <span>1</span>
@@ -1434,6 +1459,35 @@ function Auth() {
               )}
             </div>
           </section>
+
+          {solicitudesAdminDemoHabilitadas && (
+            <label className="admin-auth-field" htmlFor="admin-auth-request-reason">
+              <span className="admin-auth-label">Motivo de la solicitud (opcional)</span>
+              <textarea
+                id="admin-auth-request-reason"
+                rows={4}
+                maxLength={300}
+                value={motivoSolicitud}
+                onChange={(event) => setMotivoSolicitud(event.currentTarget.value)}
+                placeholder="Cuéntanos brevemente por qué deseas ser administrador de tu vereda"
+                aria-describedby="admin-auth-request-reason-help admin-auth-request-reason-count"
+                className="w-full rounded-xl border border-[color:var(--border)] bg-[color:var(--card)] px-3 py-2.5 text-[color:var(--tinta)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bosque)]"
+              />
+              <span
+                id="admin-auth-request-reason-help"
+                className="text-sm text-[color:var(--tinta-suave)]"
+              >
+                Campo de demostración solamente; el texto no se guarda ni se envía.
+              </span>
+              <span
+                id="admin-auth-request-reason-count"
+                className="text-right text-xs text-[color:var(--tinta-suave)]"
+                aria-live="polite"
+              >
+                {motivoSolicitud.length}/300 caracteres
+              </span>
+            </label>
+          )}
 
           <p className="admin-auth-pending-fields-note">
             El teléfono, el cargo y su especificación en «Otro» se validan solo en esta interfaz; no

@@ -26,12 +26,14 @@ import { Route as ReportesRouteImport } from './routes/reportes'
 import { Route as ServiciosRouteImport } from './routes/servicios'
 import { Route as ViasRouteImport } from './routes/vias'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAdministradoresRouteImport } from './routes/admin/administradores'
 import { Route as AdminConfiguracionRouteImport } from './routes/admin/configuracion'
 import { Route as AdminGestionRouteImport } from './routes/admin/gestion'
 import { Route as AdminJacRouteImport } from './routes/admin/jac'
 import { Route as AdminJacSuperadminRouteImport } from './routes/admin/jac-superadmin'
 import { Route as AdminMapaRouteImport } from './routes/admin/mapa'
 import { Route as AdminReportesRouteImport } from './routes/admin/reportes'
+import { Route as AdminSolicitudesRouteImport } from './routes/admin/solicitudes'
 import { Route as AdminVeredasRouteImport } from './routes/admin/veredas'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as ReportesIdRouteImport } from './routes/reportes.$id'
@@ -123,6 +125,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAdministradoresRoute = AdminAdministradoresRouteImport.update({
+  id: '/administradores',
+  path: '/administradores',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminConfiguracionRoute = AdminConfiguracionRouteImport.update({
   id: '/configuracion',
   path: '/configuracion',
@@ -151,6 +158,11 @@ const AdminMapaRoute = AdminMapaRouteImport.update({
 const AdminReportesRoute = AdminReportesRouteImport.update({
   id: '/reportes',
   path: '/reportes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSolicitudesRoute = AdminSolicitudesRouteImport.update({
+  id: '/solicitudes',
+  path: '/solicitudes',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminVeredasRoute = AdminVeredasRouteImport.update({
@@ -196,12 +208,14 @@ export interface FileRoutesByFullPath {
   '/reportes': typeof ReportesRouteWithChildren
   '/servicios': typeof ServiciosRoute
   '/vias': typeof ViasRoute
+  '/admin/administradores': typeof AdminAdministradoresRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/gestion': typeof AdminGestionRouteWithChildren
   '/admin/jac': typeof AdminJacRoute
   '/admin/jac-superadmin': typeof AdminJacSuperadminRoute
   '/admin/mapa': typeof AdminMapaRoute
   '/admin/reportes': typeof AdminReportesRoute
+  '/admin/solicitudes': typeof AdminSolicitudesRoute
   '/admin/veredas': typeof AdminVeredasRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/reportes/$id': typeof ReportesIdRoute
@@ -225,12 +239,14 @@ export interface FileRoutesByTo {
   '/reportes': typeof ReportesRouteWithChildren
   '/servicios': typeof ServiciosRoute
   '/vias': typeof ViasRoute
+  '/admin/administradores': typeof AdminAdministradoresRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/gestion': typeof AdminGestionRouteWithChildren
   '/admin/jac': typeof AdminJacRoute
   '/admin/jac-superadmin': typeof AdminJacSuperadminRoute
   '/admin/mapa': typeof AdminMapaRoute
   '/admin/reportes': typeof AdminReportesRoute
+  '/admin/solicitudes': typeof AdminSolicitudesRoute
   '/admin/veredas': typeof AdminVeredasRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/reportes/$id': typeof ReportesIdRoute
@@ -256,12 +272,14 @@ export interface FileRoutesById {
   '/reportes': typeof ReportesRouteWithChildren
   '/servicios': typeof ServiciosRoute
   '/vias': typeof ViasRoute
+  '/admin/administradores': typeof AdminAdministradoresRoute
   '/admin/configuracion': typeof AdminConfiguracionRoute
   '/admin/gestion': typeof AdminGestionRouteWithChildren
   '/admin/jac': typeof AdminJacRoute
   '/admin/jac-superadmin': typeof AdminJacSuperadminRoute
   '/admin/mapa': typeof AdminMapaRoute
   '/admin/reportes': typeof AdminReportesRoute
+  '/admin/solicitudes': typeof AdminSolicitudesRoute
   '/admin/veredas': typeof AdminVeredasRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/reportes/$id': typeof ReportesIdRoute
@@ -288,12 +306,14 @@ export interface FileRouteTypes {
     | '/reportes'
     | '/servicios'
     | '/vias'
+    | '/admin/administradores'
     | '/admin/configuracion'
     | '/admin/gestion'
     | '/admin/jac'
     | '/admin/jac-superadmin'
     | '/admin/mapa'
     | '/admin/reportes'
+    | '/admin/solicitudes'
     | '/admin/veredas'
     | '/auth/reset-password'
     | '/reportes/$id'
@@ -317,12 +337,14 @@ export interface FileRouteTypes {
     | '/reportes'
     | '/servicios'
     | '/vias'
+    | '/admin/administradores'
     | '/admin/configuracion'
     | '/admin/gestion'
     | '/admin/jac'
     | '/admin/jac-superadmin'
     | '/admin/mapa'
     | '/admin/reportes'
+    | '/admin/solicitudes'
     | '/admin/veredas'
     | '/auth/reset-password'
     | '/reportes/$id'
@@ -347,12 +369,14 @@ export interface FileRouteTypes {
     | '/reportes'
     | '/servicios'
     | '/vias'
+    | '/admin/administradores'
     | '/admin/configuracion'
     | '/admin/gestion'
     | '/admin/jac'
     | '/admin/jac-superadmin'
     | '/admin/mapa'
     | '/admin/reportes'
+    | '/admin/solicitudes'
     | '/admin/veredas'
     | '/auth/reset-password'
     | '/reportes/$id'
@@ -501,6 +525,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/administradores': {
+      id: '/admin/administradores'
+      path: '/administradores'
+      fullPath: '/admin/administradores'
+      preLoaderRoute: typeof AdminAdministradoresRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/configuracion': {
       id: '/admin/configuracion'
       path: '/configuracion'
@@ -541,6 +572,13 @@ declare module '@tanstack/react-router' {
       path: '/reportes'
       fullPath: '/admin/reportes'
       preLoaderRoute: typeof AdminReportesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/solicitudes': {
+      id: '/admin/solicitudes'
+      path: '/solicitudes'
+      fullPath: '/admin/solicitudes'
+      preLoaderRoute: typeof AdminSolicitudesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/veredas': {
@@ -594,23 +632,27 @@ const AdminGestionRouteWithChildren = AdminGestionRoute._addFileChildren(
 )
 
 interface AdminRouteChildren {
+  AdminAdministradoresRoute: typeof AdminAdministradoresRoute
   AdminConfiguracionRoute: typeof AdminConfiguracionRoute
   AdminGestionRoute: typeof AdminGestionRouteWithChildren
   AdminJacRoute: typeof AdminJacRoute
   AdminJacSuperadminRoute: typeof AdminJacSuperadminRoute
   AdminMapaRoute: typeof AdminMapaRoute
   AdminReportesRoute: typeof AdminReportesRoute
+  AdminSolicitudesRoute: typeof AdminSolicitudesRoute
   AdminVeredasRoute: typeof AdminVeredasRoute
   AdminIndexRoute: typeof AdminIndexRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAdministradoresRoute: AdminAdministradoresRoute,
   AdminConfiguracionRoute: AdminConfiguracionRoute,
   AdminGestionRoute: AdminGestionRouteWithChildren,
   AdminJacRoute: AdminJacRoute,
   AdminJacSuperadminRoute: AdminJacSuperadminRoute,
   AdminMapaRoute: AdminMapaRoute,
   AdminReportesRoute: AdminReportesRoute,
+  AdminSolicitudesRoute: AdminSolicitudesRoute,
   AdminVeredasRoute: AdminVeredasRoute,
   AdminIndexRoute: AdminIndexRoute,
 }
