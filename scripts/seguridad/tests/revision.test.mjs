@@ -407,8 +407,29 @@ describe("conexión entre el workflow y el script de revisión", () => {
     (paso) => paso.name === "Probar el mecanismo de seguridad (fixtures sintéticos)",
   );
 
-  test("el evento labeled vuelve a ejecutar el job", () => {
-    expect(workflow.on.pull_request.types).toContain("labeled");
+  test("todos los eventos de etiqueta relanzan el job completo", () => {
+    expect(workflow.on.pull_request.types).toEqual(
+      expect.arrayContaining(["opened", "synchronize", "reopened", "labeled", "unlabeled"]),
+    );
+  });
+
+  // Decisión del 5 de diciembre de 2026: no se omite el job por etiquetas.
+  // GitHub contabiliza un job omitido como éxito frente a comprobaciones
+  // obligatorias y eso debilitaría el futuro control de seguridad (Etapa 4.7).
+  // Si alguien reintroduce un `if` de job o un `continue-on-error`, estas
+  // pruebas fallan y obligan a discutirlo.
+  test("el job no se omite por etiquetas ni silencia errores", () => {
+    expect(workflow.jobs.seguridad.if).toBeUndefined();
+    expect(workflow.jobs.seguridad["continue-on-error"]).toBeUndefined();
+    for (const paso of pasos) {
+      expect(paso["continue-on-error"]).toBeUndefined();
+    }
+  });
+
+  test("solo el paso de revisión depende del tipo de evento", () => {
+    const condicionales = pasos.filter((paso) => paso.if !== undefined);
+    expect(condicionales).toHaveLength(1);
+    expect(condicionales[0].name).toBe("Revisar cambios de la línea base");
   });
 
   test("la aprobación llega como variable de entorno desde la etiqueta del PR", () => {

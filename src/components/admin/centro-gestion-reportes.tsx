@@ -28,15 +28,24 @@ function categoriaEtiqueta(categoria: string) {
   return LABEL_TIPO_REPORTE[categoria as keyof typeof LABEL_TIPO_REPORTE] ?? categoria;
 }
 
-export function CentroGestionReportes() {
+export function CentroGestionReportes({
+  initialVeredaId,
+}: {
+  initialVeredaId?: string | undefined;
+}) {
   const [textoBusqueda, setTextoBusqueda] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState<EstadoFiltro>("pending");
   const [categoria, setCategoria] = useState("all");
-  const [veredaId, setVeredaId] = useState("");
+  const [veredaId, setVeredaId] = useState(initialVeredaId ?? "");
   const [orden, setOrden] = useState<Orden>("newest");
   const [pageSize, setPageSize] = useState(25);
   const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    setVeredaId(initialVeredaId ?? "");
+    setPage(0);
+  }, [initialVeredaId]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -304,9 +313,9 @@ export function CentroGestionReportes() {
                       params={{ id: reporte.id }}
                       search={{
                         origen: "todos",
-                        tabla: undefined,
                         contexto: "reportes",
                         registro: "reporte",
+                        veredaId: veredaId || undefined,
                       }}
                       className="gestion-report-title-link"
                     >

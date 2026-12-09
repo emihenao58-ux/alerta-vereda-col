@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ChevronDown,
@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useNavegacionSesion } from "@/components/navegacion-sesion";
 import { dispatchLogoutTransition } from "@/lib/logout-transition";
+import { normalizarRetornoSuperadmin } from "@/lib/superadmin-account-return";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +39,6 @@ const MODULOS = [
 ] as const;
 
 const OPCIONES_CUENTA = [
-  { to: "/mi-perfil", label: "Mi perfil", Icono: UserRound },
   { to: "/mis-reportes", label: "Mis reportes", Icono: ClipboardList },
   { to: "/acerca-de", label: "Acerca de AlertaVereda", Icono: Info },
   { to: "/configuracion", label: "Configuración", Icono: Settings },
@@ -94,6 +94,7 @@ export function CuentaControl({
   const { perfil } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const hrefActual = useRouterState({ select: (state) => state.location.href });
   const [cerrandoSesion, setCerrandoSesion] = useState(false);
 
   const cerrarSesion = async () => {
@@ -173,6 +174,27 @@ export function CuentaControl({
               to={to}
               className={`account-menu-link${pathname === to ? " is-active" : ""}`}
               aria-current={pathname === to ? "page" : undefined}
+              onClick={(event) => {
+                const esSeccionPersonal =
+                  to === "/mis-reportes" || to === "/acerca-de" || to === "/configuracion";
+                if (
+                  !mostrarIdentidadSuperadmin ||
+                  !esSeccionPersonal ||
+                  event.defaultPrevented ||
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+
+                event.preventDefault();
+                const origen = normalizarRetornoSuperadmin(hrefActual);
+                const queryRetorno = origen ? `?returnTo=${encodeURIComponent(origen.href)}` : "";
+                void navigate({ href: `${to}${queryRetorno}` });
+              }}
             >
               <Icono size={17} strokeWidth={2.1} aria-hidden="true" />
               <span>{label}</span>

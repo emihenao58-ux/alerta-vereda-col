@@ -22,6 +22,16 @@ El checkout usa `fetch-depth: 0` porque la revisión de la línea base necesita 
 
 La concurrencia está agrupada por PR o por rama y cancela ejecuciones anteriores del mismo contexto.
 
+## Ejecuciones redundantes por etiquetas (pendiente en la Etapa 4.7)
+
+Dependabot añade cuatro etiquetas (`dependencies`, `javascript` o `github_actions`) en los dos segundos siguientes a abrir un PR, y cada una relanza el job. El PR #34 registró cinco ejecuciones: la de `opened` y cuatro más por etiquetas, de las que solo una terminó siendo útil; las demás quedaron canceladas por la concurrencia.
+
+El 5 de diciembre de 2026 se evaluó omitir el job en esos eventos y **se descartó**. GitHub contabiliza un trabajo omitido como éxito frente a comprobaciones obligatorias: cuando `seguridad` pase a ser obligatoria (Etapa 4.7), un PR podría quedar sin auditar y aun así satisfacer la comprobación. El coste de las ejecuciones redundantes (unos 20 segundos cada una, canceladas casi siempre antes de auditar) es menor que ese riesgo.
+
+Por tanto el job se ejecuta **siempre** que llega un evento de PR, incluidas todas las etiquetas, y la aprobación se sigue resolviendo con la expresión de la sección siguiente. Las pruebas comprueban que el job no declara ningún `if` propio ni `continue-on-error`: si alguien reintroduce una omisión, fallan.
+
+Queda para la Etapa 4.7 rediseñar los disparadores y vincular la aprobación al SHA del commit, de modo que una etiqueta puesta sobre un commit no autorice otro distinto y que las etiquetas automáticas no generen ejecuciones. Mientras tanto se acepta la redundancia.
+
 ## Reintento ante fallos transitorios
 
 Si `bun audit` termina con un error que corresponde a un problema de red o a una indisponibilidad temporal del servicio (`fetch failed`, `ECONNRESET`, `ETIMEDOUT`, `EAI_AGAIN`, `429`, `502`, `503`, `504`, entre otros), el CLI reintenta **una sola vez** tras una espera breve y deja constancia del motivo en el resumen del job (`Reintentos por fallo transitorio: 1`).
