@@ -17,6 +17,7 @@ import {
 } from "@/lib/admin-data";
 import {
   type ContextoAdminReportes,
+  normalizarFiltroVereda,
   normalizarContextoAdminReportes,
   normalizarTipoRegistroAdminHistorial,
 } from "@/lib/reportes-contexto-admin";
@@ -36,10 +37,19 @@ export const Route = createFileRoute("/reportes/$id")({
   validateSearch: (search: Record<string, unknown>) => {
     const tabla = normalizarTablaPublicacion(search["tabla"]);
     return {
-      origen: normalizarOrigenListaReporte(search["origen"]),
-      tabla: search["tabla"] === undefined ? undefined : (tabla ?? TABLA_INVALIDA),
-      contexto: normalizarContextoAdminReportes(search["contexto"]),
-      registro: normalizarTipoRegistroAdminHistorial(search["registro"]),
+      ...(search["origen"] === undefined
+        ? {}
+        : { origen: normalizarOrigenListaReporte(search["origen"]) }),
+      ...(search["tabla"] === undefined ? {} : { tabla: tabla ?? TABLA_INVALIDA }),
+      ...(normalizarContextoAdminReportes(search["contexto"]) === undefined
+        ? {}
+        : { contexto: normalizarContextoAdminReportes(search["contexto"]) }),
+      ...(normalizarTipoRegistroAdminHistorial(search["registro"]) === undefined
+        ? {}
+        : { registro: normalizarTipoRegistroAdminHistorial(search["registro"]) }),
+      ...(normalizarFiltroVereda(search["veredaId"]) === undefined
+        ? {}
+        : { veredaId: normalizarFiltroVereda(search["veredaId"]) }),
     };
   },
   head: () => ({
@@ -57,7 +67,8 @@ export const Route = createFileRoute("/reportes/$id")({
 function ReporteDetalle() {
   const { esSuperadmin } = useAuth();
   const { id } = Route.useParams();
-  const { origen, tabla, contexto, registro } = Route.useSearch();
+  const { origen: origenBuscado, tabla, contexto, registro, veredaId } = Route.useSearch();
+  const origen = origenBuscado ?? "todos";
   const reporte = useQuery({
     queryKey: ["reporte-publico-detalle", id, tabla ?? null, contexto ?? null],
     enabled:
@@ -103,9 +114,23 @@ function ReporteDetalle() {
           <div className="report-detail-message">
             <h1>Reporte no disponible</h1>
             <p>El registro no existe o dejó de estar disponible para revisión administrativa.</p>
-            <Link to="/admin/reportes" className="report-detail-back-button">
-              <ArrowLeft size={17} aria-hidden="true" /> Volver a Reportes
-            </Link>
+            {origen === "adminVeredas" ? (
+              <Link
+                to="/admin/veredas"
+                search={veredaId ? { veredaId } : {}}
+                className="report-detail-back-button"
+              >
+                <ArrowLeft size={17} aria-hidden="true" /> Volver a Veredas
+              </Link>
+            ) : (
+              <Link
+                to="/admin/reportes"
+                search={veredaId ? { veredaId } : {}}
+                className="report-detail-back-button"
+              >
+                <ArrowLeft size={17} aria-hidden="true" /> Volver a Reportes
+              </Link>
+            )}
           </div>
         </ReportesSurface>
       );
@@ -119,9 +144,23 @@ function ReporteDetalle() {
           estado={detalleAdmin.data.estado}
           fotoUrl={URL_FOTO(detalleAdmin.data.foto_url)}
           navegacion={
-            <Link to="/admin/reportes" className="reportes-back-link">
-              <ArrowLeft size={17} aria-hidden="true" /> Volver a Reportes
-            </Link>
+            origen === "adminVeredas" ? (
+              <Link
+                to="/admin/veredas"
+                search={veredaId ? { veredaId } : {}}
+                className="reportes-back-link"
+              >
+                <ArrowLeft size={17} aria-hidden="true" /> Volver a Veredas
+              </Link>
+            ) : (
+              <Link
+                to="/admin/reportes"
+                search={veredaId ? { veredaId } : {}}
+                className="reportes-back-link"
+              >
+                <ArrowLeft size={17} aria-hidden="true" /> Volver a Reportes
+              </Link>
+            )
           }
           acciones={
             detalleAdmin.data.estado === "pendiente" ? (
@@ -158,7 +197,7 @@ function ReporteDetalle() {
             <p>El reporte no existe o ya no está registrado como rechazado.</p>
             <Link
               to="/reportes/todos"
-              search={{ contexto: "historial" }}
+              search={{ contexto: "historial", veredaId }}
               className="report-detail-back-button"
             >
               <ArrowLeft size={17} aria-hidden="true" /> Volver al Historial
@@ -178,7 +217,7 @@ function ReporteDetalle() {
           navegacion={
             <Link
               to="/reportes/todos"
-              search={{ contexto: "historial" }}
+              search={{ contexto: "historial", veredaId }}
               className="reportes-back-link"
             >
               <ArrowLeft size={17} aria-hidden="true" /> Volver al Historial
@@ -218,6 +257,7 @@ function ReporteDetalle() {
           <EnlaceRetorno
             origen={origen}
             contexto={contexto}
+            veredaId={veredaId}
             className="report-detail-back-button"
           />
         </div>
@@ -262,7 +302,7 @@ function ReporteDetalle() {
         emergenciaSinVerificar={emergenciaSinVerificar}
         ubicacion={ubicacion}
         procedenciaAviso={null}
-        navegacion={<EnlaceRetorno origen={origen} contexto={contexto} />}
+        navegacion={<EnlaceRetorno origen={origen} contexto={contexto} veredaId={veredaId} />}
         acciones={
           contexto === "publicaciones" && esSuperadmin ? (
             <PublicacionDetalleAcciones publicacion={publicacion} estado={estado} />
@@ -276,10 +316,12 @@ function ReporteDetalle() {
 function EnlaceRetorno({
   origen,
   contexto,
+  veredaId,
   className = "reportes-back-link",
 }: {
   origen: keyof typeof ORIGENES_LISTA_REPORTE;
   contexto?: ContextoAdminReportes | undefined;
+  veredaId?: string | undefined;
   className?: string;
 }) {
   const etiqueta =
@@ -296,7 +338,23 @@ function EnlaceRetorno({
 
   if (contexto === "historial" || origen === "todos") {
     return (
-      <Link to="/reportes/todos" search={{ contexto }} className={className}>
+      <Link to="/reportes/todos" search={{ contexto, veredaId }} className={className}>
+        {contenido}
+      </Link>
+    );
+  }
+
+  if (origen === "miVereda") {
+    return (
+      <Link to="/mi-vereda" search={veredaId ? { veredaId } : {}} className={className}>
+        {contenido}
+      </Link>
+    );
+  }
+
+  if (origen === "adminVeredas") {
+    return (
+      <Link to="/admin/veredas" search={veredaId ? { veredaId } : {}} className={className}>
         {contenido}
       </Link>
     );

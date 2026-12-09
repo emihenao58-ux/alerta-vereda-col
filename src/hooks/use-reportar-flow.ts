@@ -14,7 +14,6 @@ import {
   type ReporteSubcategoriaSeleccion,
   type SinEvidencia,
 } from "@/lib/reportar/types";
-import { usePerfilLocal } from "@/hooks/use-perfil-local";
 
 const STEPS: readonly ReporteStep[] = [
   "categoria",
@@ -36,15 +35,10 @@ export function useReportarFlow({
   ubicacionEmergenciaRequerida?: boolean;
   nombreIdentidadAdmin?: string;
 } = {}) {
-  const { perfil, listo: perfilListo } = usePerfilLocal();
-  const nombreCompletoPerfil = [perfil?.nombre?.trim(), perfil?.apellido?.trim()]
-    .filter(Boolean)
-    .join(" ");
   const [draft, setDraft] = useState<ReporteDraft>(createEmptyDraft);
   const [ui, setUi] = useState<ReportarUiState>(createInitialUiState);
   const mountedRef = useRef(false);
   const previewUrlsRef = useRef<Set<string>>(new Set());
-  const nombreEditadoRef = useRef(false);
 
   const revocarPreviewUrl = useCallback((previewUrl: string) => {
     if (previewUrlsRef.current.delete(previewUrl)) {
@@ -67,23 +61,13 @@ export function useReportarFlow({
   }, [revocarTodasLasPreview]);
 
   useEffect(() => {
-    if (nombreIdentidadAdmin !== undefined) {
-      nombreEditadoRef.current = true;
-      setDraft((actual) =>
-        actual.nombre === nombreIdentidadAdmin
-          ? actual
-          : { ...actual, nombre: nombreIdentidadAdmin },
-      );
-      return;
-    }
-    if (!perfilListo || nombreEditadoRef.current) return;
-    setDraft((actual) => ({ ...actual, nombre: nombreCompletoPerfil }));
-  }, [nombreCompletoPerfil, nombreIdentidadAdmin, perfilListo]);
+    if (nombreIdentidadAdmin === undefined) return;
+    setDraft((actual) =>
+      actual.nombre === nombreIdentidadAdmin ? actual : { ...actual, nombre: nombreIdentidadAdmin },
+    );
+  }, [nombreIdentidadAdmin]);
 
   const updateDraft = useCallback((patch: Partial<ReporteDraft>) => {
-    if (Object.prototype.hasOwnProperty.call(patch, "nombre")) {
-      nombreEditadoRef.current = true;
-    }
     setDraft((actual) => ({ ...actual, ...patch }));
     setUi((actual) => ({ ...actual, error: null }));
   }, []);
@@ -300,13 +284,12 @@ export function useReportarFlow({
   const reiniciar = useCallback(() => {
     if (!mountedRef.current) return;
     revocarTodasLasPreview();
-    nombreEditadoRef.current = false;
     setDraft({
       ...createEmptyDraft(),
-      nombre: nombreIdentidadAdmin ?? nombreCompletoPerfil,
+      nombre: nombreIdentidadAdmin ?? "",
     });
     setUi(createInitialUiState());
-  }, [nombreCompletoPerfil, nombreIdentidadAdmin, revocarTodasLasPreview]);
+  }, [nombreIdentidadAdmin, revocarTodasLasPreview]);
 
   const fotoCount = useMemo(() => contar(draft, "foto"), [draft]);
   const videoCount = useMemo(() => contar(draft, "video"), [draft]);

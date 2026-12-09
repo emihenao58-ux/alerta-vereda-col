@@ -1,0 +1,16 @@
+# SHA-256 esperados de Supabase CLI 3.5.0 (publicado el 1 de diciembre de 2026).
+#
+# Fuente oficial:
+#   https://github.com/supabase/cli/releases/download/v3.5.0/checksums.txt
+#
+# Formato: versión arquitectura sha256
+#
+# Este archivo es la única fuente de verdad del instalador. Cambiar de versión
+# exige editar estas tres cosas a la vez, de forma deliberada:
+#   1. la versión de este archivo y del instalador (VERSION_ESPERADA),
+#   2. los dos checksums de abajo, copiados del checksums.txt del release,
+#   3. la versión que fija el workflow de la Etapa 4.2.
+# No se actualiza automáticamente: Dependabot no vigila binarios descargados.
+
+3.5.0 amd64 bde26c74b368a8f564e931fd2094c1549405ed62e047e42238eb8e38a9fa869c
+3.5.0 arm64 d2f9dff3c7f26f90f886df4ea5d9c3db49a9695a4df9a43c3582542c8c5187b8

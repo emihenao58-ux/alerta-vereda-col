@@ -86,7 +86,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
           </li>
           <li>
             <Link
-              to="/mi-vereda"
+              to="/admin/veredas"
               className="admin-sidebar-item"
               activeOptions={{ exact: true }}
               activeProps={{ className: "admin-sidebar-item admin-sidebar-item-active" }}
@@ -98,7 +98,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
           </li>
           <li>
             <Link
-              to="/mapa"
+              to="/admin/mapa"
               className="admin-sidebar-item"
               activeOptions={{ exact: true }}
               activeProps={{ className: "admin-sidebar-item admin-sidebar-item-active" }}

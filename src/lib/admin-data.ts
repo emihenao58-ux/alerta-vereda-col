@@ -78,6 +78,16 @@ export type AdminReportDetail = Pick<
   motivo_rechazo: string | null;
 };
 
+export type AdminPendingReport = Pick<
+  Database["public"]["Tables"]["reportes"]["Row"],
+  "id" | "categoria" | "titulo" | "descripcion" | "estado" | "created_at" | "vereda_id" | "lugar"
+>;
+
+export type AdminPendingReportsPage = {
+  items: AdminPendingReport[];
+  total: number;
+};
+
 export async function consultarVeredasAdmin(): Promise<AdminVeredaOption[]> {
   const { data, error } = await supabase
     .from("veredas")
@@ -348,6 +358,28 @@ export async function consultarReporteRechazadoSuperadmin(
     vereda_nombre: data.veredas?.nombre ?? null,
     motivo_rechazo: motivos.get(reporteId) ?? null,
   };
+}
+
+export async function consultarReportesPendientesPorVeredaAdmin(
+  veredaId: string,
+  offset = 0,
+  limit = 10,
+): Promise<AdminPendingReportsPage> {
+  if (!veredaId.trim()) return { items: [], total: 0 };
+
+  const { data, count, error } = await supabase
+    .from("reportes")
+    .select("id, categoria, titulo, descripcion, estado, created_at, vereda_id, lugar", {
+      count: "exact",
+    })
+    .eq("estado", "pendiente")
+    .eq("vereda_id", veredaId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  if (error) throw error;
+  return { items: data ?? [], total: count ?? 0 };
 }
 
 export async function consultarReporteSuperadminPorId(

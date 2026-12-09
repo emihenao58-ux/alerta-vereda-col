@@ -1,0 +1,447 @@
+# Calidad del backend de AlertaVereda: laboratorio QA en GitHub Actions.
+#
+# Alcance: arrancar el laboratorio Supabase ficticio y local de
+# scripts/backend-qa/lab, ejecutar sus suites (pgTAP, API y controles
+# negativos), evaluar el DB Lint y verificar de forma estricta los conteos y la
+# integridad de los informes. No despliega, no usa secretos y no se conecta a
+# ningún proyecto Supabase remoto.
+#
+# Aislamiento (todo por configuración, igual que en la validación local):
+#   1. El laboratorio vive en scripts/backend-qa/lab, con su propio
+#      supabase/config.toml (project_id ficticio) y sus migraciones ficticias.
+#   2. El orquestador pasa a la CLI un entorno mínimo y un HOME aislado
+#      (scripts/backend-qa/lab/supabase/.entorno-cli), así que no puede
+#      reutilizar credenciales guardadas de un Supabase remoto.
+#   3. La guardia (laboratorio.mjs verificar) aborta si aparecen variables
+#      sensibles o si la configuración no es exactamente la del laboratorio.
+#   4. Los servicios se publican solo en 127.0.0.1 y el orquestador exige
+#      exactamente los tres puertos del modo predeterminado: API 54331,
+#      PostgreSQL 54332 y Mailpit 54336. Un puerto ausente, uno inesperado o
+#      uno fuera de loopback hacen fallar la preparación. Studio (54335) y
+#      postgres-meta se excluyen y nunca se activan aquí.
+#
+# Semántica de fallos (regla única: «no se pudo comprobar» nunca es «está
+# bien»):
+#   - La preparación (red, arranque y publicación) se evalúa EN CUANTO termina.
+#     Si falla, las suites que dependen del laboratorio no se ejecutan, pero el
+#     diagnóstico y la limpieza final siguen.
+#   - Cada suite guarda su informe COMPLETO y su código de salida original; su
+#     copia pública se sanea antes de imprimirse.
+#   - La verificación final (verificar-conteos.mjs) exige los cuatro informes,
+#     sus conteos, sus evidencias individuales y los cuatro códigos de salida.
+#     El verificador NO sustituye los códigos originales: si falta uno, falla.
+#   - El DB Lint se evalúa con evaluar-lint.mjs: un informe vacío, ilegible o
+#     sin evidencias reconocibles es un fallo aunque el código sea 0. El
+#     carácter consultivo se aplica solo a hallazgos válidamente comprobados.
+#   - La limpieza corre siempre (if: always()) y falla si queda algo en marcha.
+#   - Los recursos finales se miden ANTES de preparar y subir el artefacto, y
+#     se exige que esos registros estén dentro de las evidencias.
+#
+# Informes y evidencias:
+#   - Los informes viven en $RUNNER_TEMP/informes, fuera del espacio de trabajo:
+#     actions/checkout limpia el workspace y borraría cualquier carpeta creada
+#     antes del checkout.
+#   - Antes de imprimir en el registro público, de escribir en el resumen del
+#     job o de publicar el artefacto, el texto pasa por `sanear`, que redacta
+#     JWT y claves con forma de secreto. Los originales se conservan en
+#     $RUNNER_TEMP para la verificación interna.
+#
+# Disparadores: `pull_request` hacia main cuando cambian scripts/backend-qa/**
+# o este workflow, y `workflow_dispatch`. IMPORTANTE: hoy `workflow_dispatch`
+# ejecuta exactamente las mismas comprobaciones que un PR; el «ciclo completo
+# bajo demanda» distinto queda aplazado a una etapa posterior (decisión de la
+# auditoría de la Etapa 4.2a).
+#
+# Versiones fijadas deliberadamente (D1–D7 de la Etapa 4.0):
+#   - Runner ubuntu-24.04 (x86-64), Node.js 22.23.4 y Supabase CLI 3.5.0
+#     instalada por binario oficial con SHA-256 (scripts/backend-qa/instalar-cli.sh).
+#     No se usa supabase/setup-cli ni Bun: las pruebas de los scripts solo
+#     necesitan Node.js y no instalan dependencias del proyecto.
+#
+# Acciones externas, todas fijadas por SHA completo (requisito del repositorio,
+# las mismas versiones que ya usan ci.yml y security.yml):
+#   - actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1        # v7.0.1
+#   - actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1      # v7.1.0
+#   - actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+
+name: Backend QA
+
+on:
+  pull_request:
+    branches: [main]
+    # Solo los cambios que pueden afectar al laboratorio. El laboratorio es
+    # autocontenido (configuración y migraciones propias), así que un cambio
+    # de frontend o del backend real no lo modifica.
+    paths:
+      - "scripts/backend-qa/**"
+      - ".github/workflows/backend-qa.yml"
+  # Mismas comprobaciones que en un PR. El botón solo existe cuando el workflow
+  # ya está en la rama predeterminada; la primera ejecución real será el PR
+  # autorizado de la Etapa 4.2b.
+  workflow_dispatch:
+
+# Mínimo privilegio: leer el repositorio y nada más.
+permissions:
+  contents: read
+
+# Un grupo por Pull Request (o por rama en workflow_dispatch): una ejecución
+# nueva cancela la anterior del mismo contexto y nunca la de otro PR.
+concurrency:
+  group: backend-qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+
+jobs:
+  laboratorio:
+    name: backend-qa
+    runs-on: ubuntu-24.04
+    # Margen amplio: las imágenes del laboratorio (6,38 GB medidos) se
+    # descargan en cada ejecución y no se conservan entre jobs. El tiempo real
+    # se medirá en la primera ejecución de la Etapa 4.2b.
+    timeout-minutes: 60
+    steps:
+      - name: Recursos del runner antes de empezar
+        run: |
+          set -euo pipefail
+          # RUNNER_TEMP sobrevive al checkout; el espacio de trabajo no. El
+          # contexto runner no existe en el env del workflow ni del job, así
+          # que la ruta se publica a los pasos siguientes con GITHUB_ENV.
+          INFORMES="$RUNNER_TEMP/informes"
+          mkdir -p "$INFORMES"
+          echo "INFORMES=$INFORMES" >> "$GITHUB_ENV"
+          echo "INICIO_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+          # Función de saneado compartida por todos los pasos que publican texto.
+          cat > "$RUNNER_TEMP/sanear.sh" <<'SANEAR'
+          sanear() {
+            sed -E \
+              -e 's/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/[JWT-REDACTADO]/g' \
+              -e 's/sb_secret_[A-Za-z0-9_-]+/[CLAVE-REDACTADA]/g' \
+              -e 's/sbp_[A-Za-z0-9]{16,}/[TOKEN-REDACTADO]/g' \
+              "$1"
+          }
+          SANEAR
+          {
+            echo "## Recursos iniciales"
+            echo '```'
+            nproc
+            free -h
+            df -h /
+            docker version --format 'docker servidor {{.Server.Version}}' || echo "docker no responde"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          { nproc; free -h; df -h /; } > "$INFORMES/recursos-antes.txt"
+
+      - name: Checkout del repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.23.4
+          # No se instalan dependencias: la caché de npm no aplica.
+          package-manager-cache: false
+
+      - name: Instalar la Supabase CLI verificada (binario + SHA-256)
+        run: |
+          set -euo pipefail
+          scripts/backend-qa/instalar-cli.sh --destino "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verificar versiones y guardia del laboratorio
+        run: |
+          set -euo pipefail
+          node --version
+          supabase --version
+          test "$(node --version)" = "v22.23.4"
+          # La telemetría se desactiva en el HOME del runner. La CLI del
+          # laboratorio usa un HOME aislado sin perfil, así que no puede
+          # reutilizar credenciales ni apuntar a un proyecto remoto.
+          supabase telemetry disable || true
+          node scripts/backend-qa/laboratorio.mjs verificar
+
+      - name: Pruebas de los scripts (Node.js)
+        run: |
+          set +e
+          node --test --test-reporter=tap scripts/backend-qa/*.test.mjs \
+            > "$INFORMES/node.tap" 2>&1
+          codigo=$?
+          set -e
+          echo "codigo_node=$codigo" >> "$GITHUB_ENV"
+          source "$RUNNER_TEMP/sanear.sh"
+          sanear "$INFORMES/node.tap"
+          echo "Código de salida original de Node.js: $codigo"
+          exit 0
+
+      - name: Preparar la red y arrancar el laboratorio (sin Studio)
+        run: |
+          set +e
+          {
+            echo "== red =="
+            node scripts/backend-qa/laboratorio.mjs red
+          } > "$INFORMES/arranque.txt" 2>&1
+          codigo_red=$?
+          {
+            echo "== arranque =="
+            node scripts/backend-qa/laboratorio.mjs arrancar
+          } >> "$INFORMES/arranque.txt" 2>&1
+          codigo_arranque=$?
+          {
+            echo "== publicación =="
+            node scripts/backend-qa/laboratorio.mjs publicacion
+          } >> "$INFORMES/arranque.txt" 2>&1
+          codigo_publicacion=$?
+          set -e
+          {
+            echo "codigo_red=$codigo_red"
+            echo "codigo_arranque=$codigo_arranque"
+            echo "codigo_publicacion=$codigo_publicacion"
+          } >> "$GITHUB_ENV"
+          source "$RUNNER_TEMP/sanear.sh"
+          sanear "$INFORMES/arranque.txt"
+          exit 0
+
+      - name: Evaluar la preparación del laboratorio
+        # Se evalúa en cuanto termina: si falla, no tiene sentido ejecutar las
+        # suites que dependen de la base de datos.
+        run: |
+          set -euo pipefail
+          fallo=0
+          for nombre in codigo_red codigo_arranque codigo_publicacion; do
+            valor="${!nombre:-}"
+            if [ -z "$valor" ]; then
+              echo "::error::No se registró $nombre: el paso correspondiente no llegó a ejecutarse."
+              fallo=1
+            elif [ "$valor" -ne 0 ]; then
+              echo "::error::$nombre terminó con código $valor."
+              fallo=1
+            fi
+          done
+          if [ "$fallo" -ne 0 ]; then
+            echo "::error::El laboratorio no quedó preparado con los tres puertos esperados en loopback; las suites dependientes no se ejecutarán."
+            exit 1
+          fi
+          echo "PREPARACION_OK=true" >> "$GITHUB_ENV"
+
+      - name: Pruebas pgTAP (supabase test db)
+        if: env.PREPARACION_OK == 'true'
+        run: |
+          set +e
+          node scripts/backend-qa/laboratorio.mjs pruebas > "$INFORMES/pgtap.txt" 2>&1
+          codigo=$?
+          set -e
+          echo "codigo_pgtap=$codigo" >> "$GITHUB_ENV"
+          source "$RUNNER_TEMP/sanear.sh"
+          sanear "$INFORMES/pgtap.txt"
+          echo "Código de salida original de pgTAP: $codigo"
+          exit 0
+
+      - name: Pruebas de la API local
+        if: env.PREPARACION_OK == 'true'
+        run: |
+          set +e
+          node scripts/backend-qa/pruebas-api.mjs > "$INFORMES/api.txt" 2>&1
+          codigo=$?
+          set -e
+          echo "codigo_api=$codigo" >> "$GITHUB_ENV"
+          source "$RUNNER_TEMP/sanear.sh"
+          sanear "$INFORMES/api.txt"
+          echo "Código de salida original de la API: $codigo"
+          exit 0
+
+      - name: DB Lint consultivo
+        if: env.PREPARACION_OK == 'true'
+        run: |
+          set +e
+          node scripts/backend-qa/laboratorio.mjs lint > "$INFORMES/lint.txt" 2>&1
+          codigo=$?
+          set -e
+          echo "codigo_lint=$codigo" >> "$GITHUB_ENV"
+          source "$RUNNER_TEMP/sanear.sh"
+          sanear "$INFORMES/lint.txt"
+          echo "Código de salida original del DB Lint: $codigo"
+          exit 0
+
+      - name: Controles negativos
+        if: env.PREPARACION_OK == 'true'
+        run: |
+          set +e
+          node scripts/backend-qa/controles-negativos.mjs > "$INFORMES/controles.txt" 2>&1
+          codigo=$?
+          set -e
+          echo "codigo_controles=$codigo" >> "$GITHUB_ENV"
+          source "$RUNNER_TEMP/sanear.sh"
+          sanear "$INFORMES/controles.txt"
+          echo "Código de salida original de los controles negativos: $codigo"
+          exit 0
+
+      - name: Evaluar el DB Lint (evidencias válidas frente a fallo de ejecución)
+        if: always()
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/sanear.sh"
+          codigo="${codigo_lint:-}"
+          if [ -z "$codigo" ]; then
+            echo "::error::El DB Lint no llegó a ejecutarse: no hay código de salida registrado."
+            exit 1
+          fi
+          set +e
+          node scripts/backend-qa/evaluar-lint.mjs \
+            --informe "$INFORMES/lint.txt" --codigo "$codigo" \
+            > "$RUNNER_TEMP/lint-diagnostico.txt" 2>&1
+          estado=$?
+          set -e
+          # El diagnóstico puede citar el contenido del informe (por ejemplo,
+          # la línea de error que lo invalida), así que se sanea antes de
+          # imprimirlo en el registro o en el resumen del job.
+          salida=$(sanear "$RUNNER_TEMP/lint-diagnostico.txt")
+          echo "$salida"
+          if [ "$estado" -ne 0 ]; then
+            echo "::error::El DB Lint no tiene evidencias válidas o no se ejecutó; no se interpreta como «sin hallazgos»."
+            exit 1
+          fi
+          {
+            echo "## DB Lint (consultivo)"
+            echo '```'
+            echo "$salida"
+            echo '```'
+            echo '```'
+            sanear "$INFORMES/lint.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verificación estricta de conteos e integridad
+        if: always()
+        run: |
+          set -euo pipefail
+          if [ "${PREPARACION_OK:-}" != "true" ]; then
+            echo "::error::Las suites del laboratorio no se ejecutaron porque la preparación falló; no hay conteos que verificar."
+            exit 1
+          fi
+          fallo=0
+          for nombre in codigo_node codigo_pgtap codigo_api codigo_controles; do
+            if [ -z "${!nombre:-}" ]; then
+              echo "::error::No se registró $nombre: el paso correspondiente no llegó a ejecutarse."
+              fallo=1
+            fi
+          done
+          if [ "$fallo" -ne 0 ]; then
+            exit 1
+          fi
+          printf 'node=%s\npgtap=%s\napi=%s\ncontroles=%s\n' \
+            "$codigo_node" "$codigo_pgtap" "$codigo_api" "$codigo_controles" \
+            > "$INFORMES/codigos.txt"
+          cat "$INFORMES/codigos.txt"
+          set +e
+          node scripts/backend-qa/verificar-conteos.mjs \
+            --node "$INFORMES/node.tap" \
+            --pgtap "$INFORMES/pgtap.txt" \
+            --api "$INFORMES/api.txt" \
+            --controles "$INFORMES/controles.txt" \
+            --codigos "$INFORMES/codigos.txt" \
+            --resumen "$INFORMES/conteos.json" \
+            > "$INFORMES/verificacion.txt" 2>&1
+          codigo=$?
+          set -e
+          cat "$INFORMES/verificacion.txt"
+          {
+            echo "## Verificación de conteos"
+            echo '```'
+            cat "$INFORMES/verificacion.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$codigo"
+
+      - name: Detener y verificar la limpieza
+        # Siempre, incluso si algo falló antes: el runner no debe quedarse con
+        # contenedores del laboratorio. Un fallo de la parada o un contenedor
+        # residual hace fallar el job a propósito.
+        if: always()
+        run: |
+          set +e
+          node scripts/backend-qa/laboratorio.mjs detener > "$INFORMES/parada.txt" 2>&1
+          codigo=$?
+          set -e
+          echo "codigo_parada=$codigo" >> "$GITHUB_ENV"
+          source "$RUNNER_TEMP/sanear.sh"
+          sanear "$INFORMES/parada.txt"
+          if [ "$codigo" -ne 0 ]; then
+            echo "::error::La limpieza del laboratorio falló o dejó contenedores (código $codigo)."
+          fi
+          exit "$codigo"
+
+      - name: Recursos finales y duración
+        # Antes de preparar el artefacto, para que las mediciones finales viajen
+        # dentro de las evidencias.
+        if: always()
+        run: |
+          set -euo pipefail
+          { df -h /; docker system df || true; } > "$INFORMES/recursos-despues.txt"
+          duracion=$(( $(date +%s) - ${INICIO_EPOCH:-$(date +%s)} ))
+          {
+            echo "duración total del job: ${duracion} s"
+            echo "códigos: node=${codigo_node:-?} pgtap=${codigo_pgtap:-?} api=${codigo_api:-?} controles=${codigo_controles:-?} lint=${codigo_lint:-?} parada=${codigo_parada:-?}"
+          } > "$INFORMES/duracion.txt"
+          cat "$INFORMES/duracion.txt"
+          {
+            echo "## Recursos finales"
+            echo '```'
+            cat "$INFORMES/recursos-despues.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preparar evidencias saneadas
+        if: always()
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/sanear.sh"
+          # Las mediciones finales tienen que existir y viajar en el artefacto.
+          for requerido in recursos-antes.txt recursos-despues.txt duracion.txt; do
+            if [ ! -s "$INFORMES/$requerido" ]; then
+              echo "::error::Falta el registro obligatorio $requerido en los informes."
+              exit 1
+            fi
+          done
+          mkdir -p evidencias
+          # Se publica una copia saneada; los originales siguen en $RUNNER_TEMP
+          # para la verificación interna.
+          for archivo in "$INFORMES"/*; do
+            [ -f "$archivo" ] || continue
+            sanear "$archivo" > "evidencias/$(basename "$archivo")"
+          done
+          if [ -n "${codigo_parada:-}" ]; then
+            echo "codigo_parada=$codigo_parada" > evidencias/codigos-limpeza.txt
+          fi
+          if [ ! -s evidencias/recursos-despues.txt ] || [ ! -s evidencias/duracion.txt ]; then
+            echo "::error::Las mediciones finales no llegaron a las evidencias."
+            exit 1
+          fi
+          # El listado excluye el propio archivo de sumas para no autorreferenciarse.
+          (cd evidencias && find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -print0 \
+            | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          ls -l evidencias
+
+      - name: Subir evidencias
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-qa-evidencias
+          path: evidencias/
+          # Si no hay ni un archivo, algo se rompió antes: no se ignora.
+          if-no-files-found: error
+          # Retención aprobada en D5.
+          retention-days: 7
+
+      - name: Resumen final
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "## Resumen"
+            echo "- Códigos originales: node=${codigo_node:-?} pgtap=${codigo_pgtap:-?} api=${codigo_api:-?} controles=${codigo_controles:-?} lint=${codigo_lint:-?} parada=${codigo_parada:-?}"
+            echo "- Preparación: ${PREPARACION_OK:-no completada}"
+            echo "- El detalle por paso está en la vista del run; las mediciones de tiempo y disco viajan en el artefacto."
+          } >> "$GITHUB_STEP_SUMMARY"

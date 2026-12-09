@@ -16,6 +16,7 @@ import { LogoutTransition } from "@/components/logout-transition";
 import { NavegacionSesionProvider } from "@/components/navegacion-sesion";
 import { ThemeTransitionLayers } from "@/components/theme-transition-layers";
 import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/hooks/use-auth";
 import { PreferenciasM4Provider } from "@/hooks/use-m4-preferences";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -158,17 +159,19 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <PreferenciasM4Provider>
-        <NavegacionSesionProvider>
-          <AppStartupSplash />
-          {/* The splash stays mounted across route changes so login never reveals a blank frame. */}
-          <AuthSplash />
-          <LogoutTransition />
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-          <Toaster position="top-center" />
-        </NavegacionSesionProvider>
-      </PreferenciasM4Provider>
+      <AuthProvider>
+        <PreferenciasM4Provider>
+          <NavegacionSesionProvider>
+            <AppStartupSplash />
+            {/* The splash stays mounted across route changes so login never reveals a blank frame. */}
+            <AuthSplash />
+            <LogoutTransition />
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <Outlet />
+            <Toaster position="top-center" />
+          </NavegacionSesionProvider>
+        </PreferenciasM4Provider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

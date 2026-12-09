@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,10 +21,12 @@ import {
 } from "@/lib/reportes-publicos";
 import {
   consultarCartelera,
+  consultarVeredas,
   type MiVeredaCategoria,
   type MiVeredaPublicacion,
 } from "@/lib/mi-vereda-cartelera";
 import {
+  consultarVeredasAdmin,
   consultarHistorialSuperadmin,
   type AdminHistoryItem,
   type AdminHistoryStatus,
@@ -70,20 +72,34 @@ function limiteSuperior(fecha: string) {
 }
 
 function TodosLosReportes() {
-  const { contexto } = Route.useSearch();
+  const { contexto, veredaId } = Route.useSearch();
 
-  if (contexto === "historial") return <HistorialSuperadmin />;
-  return <ListaPublica contexto={contexto} />;
+  if (contexto === "historial") return <HistorialSuperadmin initialVeredaId={veredaId} />;
+  return <ListaPublica contexto={contexto} veredaId={veredaId} />;
 }
 
-function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefined }) {
+function ListaPublica({
+  contexto,
+  veredaId,
+}: {
+  contexto?: ContextoAdminReportes | undefined;
+  veredaId?: string | undefined;
+}) {
   const [busqueda, setBusqueda] = useState("");
   const [termino, setTermino] = useState("");
   const [fechaDesde, setFechaDesde] = useState("");
   const [fechaHasta, setFechaHasta] = useState("");
   const [orden, setOrden] = useState<OrdenReportes>("recientes");
+  const navigate = useNavigate({ from: "/reportes/todos" });
+  const veredas = useQuery({
+    queryKey: ["veredas-publicas"],
+    queryFn: consultarVeredas,
+    enabled: contexto === "publicaciones",
+    staleTime: 30_000,
+  });
   const queryClient = useQueryClient();
-  const queryKey = ["reportes-publicos", termino] as const;
+  const claveConsulta = `${contexto ?? "publico"}:${veredaId ?? "todas"}:${termino}`;
+  const queryKey = ["reportes-publicos", contexto ?? null, veredaId ?? null, termino] as const;
   const [finOffsets, setFinOffsets] = useState<Map<string, number>>(() => new Map());
   const [inicioOffsets, setInicioOffsets] = useState<Map<string, number>>(() => new Map());
 
@@ -93,6 +109,7 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
     queryFn: ({ pageParam }) =>
       consultarCartelera({
         p_categoria: null,
+        p_vereda_id: contexto === "publicaciones" ? (veredaId ?? null) : null,
         // El servidor acota el conjunto; la comprobación final abajo solo usa título y descripción.
         p_busqueda: termino.trim() || null,
         p_limit: PAGE_SIZE,
@@ -111,9 +128,9 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
   const primerOffset = Number(consulta.data?.pageParams.at(0) ?? 0);
   const ultimoOffset = Number(consulta.data?.pageParams.at(-1) ?? 0);
   const puedeCargarRecientes =
-    Boolean(consulta.hasPreviousPage) && inicioOffsets.get(termino) !== primerOffset;
+    Boolean(consulta.hasPreviousPage) && inicioOffsets.get(claveConsulta) !== primerOffset;
   const puedeCargarAntiguos =
-    Boolean(consulta.hasNextPage) && finOffsets.get(termino) !== ultimoOffset;
+    Boolean(consulta.hasNextPage) && finOffsets.get(claveConsulta) !== ultimoOffset;
 
   const cargarPaginaAnterior = async () => {
     const datosAnteriores = consulta.data;
@@ -123,7 +140,7 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
     const resultado = await consulta.fetchPreviousPage();
     if (resultado.data?.pages.at(0)?.length === 0) {
       queryClient.setQueryData(queryKey, datosAnteriores);
-      setInicioOffsets((actuales) => new Map(actuales).set(termino, offsetAnterior));
+      setInicioOffsets((actuales) => new Map(actuales).set(claveConsulta, offsetAnterior));
     }
   };
 
@@ -135,7 +152,7 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
     const resultado = await consulta.fetchNextPage();
     if (resultado.data?.pages.at(-1)?.length === 0) {
       queryClient.setQueryData(queryKey, datosAnteriores);
-      setFinOffsets((actuales) => new Map(actuales).set(termino, offsetActual));
+      setFinOffsets((actuales) => new Map(actuales).set(claveConsulta, offsetActual));
     }
   };
 
@@ -167,7 +184,9 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
 
   const rangoInvalido = Boolean(fechaDesde && fechaHasta && fechaDesde > fechaHasta);
   const hayResultados = publicaciones.length > 0 && !rangoInvalido;
-  const hayFiltros = Boolean(termino || fechaDesde || fechaHasta || orden !== "recientes");
+  const hayFiltros = Boolean(
+    termino || fechaDesde || fechaHasta || orden !== "recientes" || veredaId,
+  );
 
   const limpiarFiltros = () => {
     setBusqueda("");
@@ -175,6 +194,9 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
     setFechaDesde("");
     setFechaHasta("");
     setOrden("recientes");
+    if (contexto === "publicaciones" && veredaId) {
+      void navigate({ search: (actuales) => ({ ...actuales, veredaId: undefined }) });
+    }
   };
 
   return (
@@ -222,6 +244,30 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
           </form>
 
           <div className="reportes-filter-row">
+            {contexto === "publicaciones" && (
+              <label className="reportes-filter-field">
+                <span>Vereda</span>
+                <select
+                  value={veredaId ?? ""}
+                  onChange={(event) => {
+                    void navigate({
+                      search: (actuales) => ({
+                        ...actuales,
+                        veredaId: event.target.value || undefined,
+                      }),
+                    });
+                  }}
+                  aria-label="Filtrar publicaciones por vereda"
+                >
+                  <option value="">Todas las veredas</option>
+                  {(veredas.data ?? []).map((vereda) => (
+                    <option key={vereda.id} value={vereda.id}>
+                      {vereda.nombre}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="reportes-date-fields" aria-label="Filtrar por fecha">
               <label className="reportes-filter-field">
                 <span>
@@ -312,6 +358,7 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
                   mostrarCategoria
                   origenLista="todos"
                   contextoSuperadmin={contexto}
+                  veredaId={veredaId}
                 />
               ))}
             </div>
@@ -353,8 +400,10 @@ function ListaPublica({ contexto }: { contexto?: ContextoAdminReportes | undefin
 type EstadoFiltroHistorial = "todos" | AdminHistoryStatus;
 type CategoriaFiltroHistorial = "todas" | MiVeredaCategoria;
 
-function HistorialSuperadmin() {
+function HistorialSuperadmin({ initialVeredaId }: { initialVeredaId?: string | undefined }) {
   const { esSuperadmin } = useAuth();
+  const navigate = useNavigate({ from: "/reportes/todos" });
+  const [veredaId, setVeredaId] = useState(initialVeredaId ?? "");
   const [busqueda, setBusqueda] = useState("");
   const [termino, setTermino] = useState("");
   const [fechaDesde, setFechaDesde] = useState("");
@@ -364,12 +413,24 @@ function HistorialSuperadmin() {
   const [orden, setOrden] = useState<OrdenReportes>("recientes");
   const [pagina, setPagina] = useState(0);
 
+  const veredas = useQuery({
+    queryKey: ["veredas-admin-options"],
+    queryFn: consultarVeredasAdmin,
+    enabled: esSuperadmin,
+    staleTime: 30_000,
+  });
+
   const consulta = useQuery({
     queryKey: ["historial-superadmin"],
     queryFn: consultarHistorialSuperadmin,
     enabled: esSuperadmin,
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    setVeredaId(initialVeredaId ?? "");
+    setPagina(0);
+  }, [initialVeredaId]);
 
   const rangoInvalido = Boolean(fechaDesde && fechaHasta && fechaDesde > fechaHasta);
   const resultados = useMemo(() => {
@@ -380,6 +441,7 @@ function HistorialSuperadmin() {
     return [...(consulta.data ?? [])]
       .filter((item) => (estado === "todos" ? true : item.estado === estado))
       .filter((item) => (categoria === "todas" ? true : item.publicacion.categoria === categoria))
+      .filter((item) => (veredaId ? item.publicacion.vereda_id === veredaId : true))
       .filter((item) =>
         terminoNormalizado ? textoBuscable(item.publicacion).includes(terminoNormalizado) : true,
       )
@@ -391,7 +453,7 @@ function HistorialSuperadmin() {
         const diferencia = Date.parse(a.fecha) - Date.parse(b.fecha);
         return orden === "recientes" ? -diferencia : diferencia;
       });
-  }, [categoria, consulta.data, estado, fechaDesde, fechaHasta, orden, termino]);
+  }, [categoria, consulta.data, estado, fechaDesde, fechaHasta, orden, termino, veredaId]);
 
   const paginas = Math.max(1, Math.ceil(resultados.length / PAGE_SIZE));
   const paginaSegura = Math.min(pagina, paginas - 1);
@@ -405,6 +467,7 @@ function HistorialSuperadmin() {
     termino ||
     fechaDesde ||
     fechaHasta ||
+    veredaId ||
     estado !== "todos" ||
     categoria !== "todas" ||
     orden !== "recientes",
@@ -419,6 +482,8 @@ function HistorialSuperadmin() {
     setTermino("");
     setFechaDesde("");
     setFechaHasta("");
+    setVeredaId("");
+    void navigate({ search: (actuales) => ({ ...actuales, veredaId: undefined }) });
     setEstado("todos");
     setCategoria("todas");
     setOrden("recientes");
@@ -465,6 +530,32 @@ function HistorialSuperadmin() {
           </form>
 
           <div className="reportes-filter-row">
+            <label className="reportes-filter-field">
+              <span>Vereda</span>
+              <select
+                value={veredaId}
+                onChange={(event) => {
+                  const siguienteVeredaId = event.target.value;
+                  setVeredaId(siguienteVeredaId);
+                  setPagina(0);
+                  void navigate({
+                    search: (actuales) => ({
+                      ...actuales,
+                      contexto: "historial",
+                      veredaId: siguienteVeredaId || undefined,
+                    }),
+                  });
+                }}
+                aria-label="Filtrar historial por vereda"
+              >
+                <option value="">Todas las veredas</option>
+                {(veredas.data ?? []).map((vereda) => (
+                  <option key={vereda.id} value={vereda.id}>
+                    {vereda.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="reportes-date-fields" aria-label="Filtrar por fecha del registro">
               <label className="reportes-filter-field">
                 <span>
@@ -605,6 +696,7 @@ function HistorialSuperadmin() {
                     mostrarCategoria
                     origenLista="todos"
                     contextoSuperadmin="historial"
+                    veredaId={veredaId || undefined}
                     tipoRegistroAdmin={item.tipoRegistro}
                     estadoPublicoOverride={estadoPublico}
                     estadoAdminOverride={item.estado === "rechazado" ? "rechazado" : undefined}

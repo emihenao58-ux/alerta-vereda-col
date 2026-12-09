@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Accessibility, Bell, Check, Info, MapPin } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
+import { CuentaSeccionShell } from "@/components/admin/superadmin-account-section";
+import { useRetornoCuentaSuperadmin } from "@/hooks/use-superadmin-account-return";
 import { ModuleSectionHeading } from "@/components/module-section-heading";
 import { territoriosDeTipo } from "@/lib/reportar/mock-data";
 import {
@@ -9,8 +10,10 @@ import {
   type CategoriaNotificacion,
   type PreferenciaUbicacion,
 } from "@/hooks/use-m4-preferences";
+import { validarBusquedaCuentaSuperadmin } from "@/lib/superadmin-account-return";
 
 export const Route = createFileRoute("/configuracion")({
+  validateSearch: validarBusquedaCuentaSuperadmin,
   component: ConfiguracionPage,
 });
 
@@ -70,6 +73,8 @@ const ALCANCES: { id: AlcanceNotificaciones; titulo: string; detalle: string }[]
 ];
 
 function ConfiguracionPage() {
+  const { returnTo } = Route.useSearch();
+  const retorno = useRetornoCuentaSuperadmin(returnTo);
   const {
     escalaTexto,
     setEscalaTexto,
@@ -92,12 +97,14 @@ function ConfiguracionPage() {
   };
 
   return (
-    <AppShell>
+    <CuentaSeccionShell>
       <section className="configuracion-page" aria-labelledby="m4-section-heading-title">
         <ModuleSectionHeading
-          title="Configuración"
+          title={retorno.esSuperadmin ? "Configuración personal" : "Configuración"}
           eyebrow="AlertaVereda"
           description="Ajusta la experiencia de uso de la aplicación."
+          onBack={retorno.onBack}
+          backLabel={retorno.esSuperadmin ? retorno.backLabel : undefined}
         />
 
         <section
@@ -366,6 +373,6 @@ function ConfiguracionPage() {
           </span>
         </p>
       </section>
-    </AppShell>
+    </CuentaSeccionShell>
   );
 }

@@ -11,32 +11,31 @@ import {
   UserRound,
   Video,
 } from "lucide-react";
-import { AppShell } from "@/components/app-shell";
+import { CuentaSeccionShell } from "@/components/admin/superadmin-account-section";
+import { useRetornoCuentaSuperadmin } from "@/hooks/use-superadmin-account-return";
 import { ModuleSectionHeading } from "@/components/module-section-heading";
 import { ReporteDetalleCompartido } from "@/components/reportes/reporte-detalle-compartido";
-import { usePerfilLocal } from "@/hooks/use-perfil-local";
 import { useReportesLocales } from "@/hooks/use-reportes-locales";
 import { categoriaConfig, subcategoriaPorId } from "@/lib/reportar/catalogo";
 import { etiquetaTipoLugar, territorioPorId } from "@/lib/reportar/mock-data";
 import type { EstadoReporteLocal, ReporteLocal } from "@/lib/reportar/local-history";
+import { validarBusquedaCuentaSuperadmin } from "@/lib/superadmin-account-return";
 
 type EstadoReporte = EstadoReporteLocal;
 
 export const Route = createFileRoute("/mis-reportes")({
   validateSearch: (search: Record<string, unknown>) => ({
     ...(search["demo"] === 1 || search["demo"] === "1" ? { demo: 1 as const } : {}),
+    ...validarBusquedaCuentaSuperadmin(search),
   }),
   component: MisReportesPage,
 });
 
 function MisReportesPage() {
-  const { demo } = Route.useSearch();
-  const { perfil } = usePerfilLocal();
+  const { demo, returnTo } = Route.useSearch();
+  const retorno = useRetornoCuentaSuperadmin(returnTo);
   const { reportes, cargando, error, recargar } = useReportesLocales();
   const mostrarDemostracion = import.meta.env.DEV && demo === 1;
-  const nombrePerfil = perfil
-    ? [perfil.nombre, perfil.apellido].filter(Boolean).join(" ")
-    : "Perfil local";
   const [reporteSeleccionadoId, setReporteSeleccionadoId] = useState<string | null>(null);
   const reporteSeleccionado =
     reportes.find((reporte) => reporte.id === reporteSeleccionadoId) ?? null;
@@ -78,7 +77,7 @@ function MisReportesPage() {
   const volverALista = () => setReporteSeleccionadoId(null);
 
   return (
-    <AppShell>
+    <CuentaSeccionShell>
       <section
         className="mis-reportes-page"
         aria-labelledby={
@@ -86,13 +85,17 @@ function MisReportesPage() {
         }
       >
         <div hidden={Boolean(reporteSeleccionado)} aria-hidden={Boolean(reporteSeleccionado)}>
-          <ModuleSectionHeading title="Mis reportes" />
-          <section className="mis-reportes-identidad" aria-label="Identificación del usuario">
+          <ModuleSectionHeading
+            title="Mis reportes"
+            onBack={retorno.onBack}
+            backLabel={retorno.esSuperadmin ? retorno.backLabel : undefined}
+          />
+          <section className="mis-reportes-identidad" aria-label="Historial de reportes">
             <span className="mis-reportes-identidad-icon" aria-hidden="true">
               <UserRound size={31} strokeWidth={1.9} />
             </span>
             <div className="mis-reportes-identidad-copy">
-              <h2>{nombrePerfil}</h2>
+              <h2>Historial de reportes</h2>
               <p>Tus reportes registrados en este dispositivo</p>
             </div>
           </section>
@@ -168,7 +171,7 @@ function MisReportesPage() {
           />
         )}
       </section>
-    </AppShell>
+    </CuentaSeccionShell>
   );
 }
 
