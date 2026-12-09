@@ -1,0 +1,1340 @@
+.admin-administradores {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  color: var(--tinta);
+}
+
+.admin-administradores-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.15rem 0 0.25rem;
+}
+
+.admin-administradores-heading-icon {
+  display: grid;
+  width: 3.1rem;
+  height: 3.1rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--bosque) 14%, var(--card));
+  color: var(--bosque);
+}
+
+.admin-administradores-heading h1 {
+  margin: 0;
+  color: var(--tinta);
+  font-size: clamp(1.6rem, 2.5vw, 2.2rem);
+  line-height: 1.14;
+}
+
+.admin-administradores-heading p {
+  max-width: 48rem;
+  margin: 0.45rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.admin-administradores-demo-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--atencion) 42%, var(--border));
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--atencion) 11%, var(--card));
+  padding: 0.72rem 0.9rem;
+  color: var(--tinta);
+}
+
+.admin-administradores-demo-banner svg {
+  flex: 0 0 auto;
+  margin-top: 0.08rem;
+  color: var(--atencion);
+}
+
+.admin-administradores-demo-banner p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.admin-administradores-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.admin-administradores-tabs button {
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  padding: 0.65rem 0.95rem 0.58rem;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-administradores-tabs button.is-active {
+  border-bottom-color: var(--bosque);
+  color: var(--bosque);
+}
+
+.admin-administradores-tabpanel {
+  display: grid;
+  min-width: 0;
+  gap: 0.9rem;
+  outline: none;
+}
+
+.admin-administradores-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.admin-administradores-metric,
+.admin-administradores-filters,
+.admin-administradores-list-panel,
+.admin-administradores-detail-panel,
+.admin-administradores-coverage-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  background: var(--card);
+  box-shadow: 0 5px 18px rgb(28 46 34 / 5%);
+}
+
+.dark .admin-administradores-metric,
+.dark .admin-administradores-filters,
+.dark .admin-administradores-list-panel,
+.dark .admin-administradores-detail-panel,
+.dark .admin-administradores-coverage-panel {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+
+.admin-administradores-metric {
+  display: flex;
+  min-height: 5rem;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.78rem;
+}
+
+.admin-administradores-metric-icon {
+  display: grid;
+  width: 2.55rem;
+  height: 2.55rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--bosque) 13%, var(--card));
+  color: var(--bosque);
+}
+
+.admin-administradores-metric-icon.is-suspended {
+  background: color-mix(in srgb, var(--muted) 65%, var(--card));
+  color: var(--tinta-suave);
+}
+
+.admin-administradores-metric-icon.is-review,
+.admin-administradores-metric-icon.is-vacant {
+  background: color-mix(in srgb, var(--atencion) 15%, var(--card));
+  color: var(--atencion);
+}
+
+.admin-administradores-metric-icon.is-neutral {
+  background: color-mix(in srgb, var(--normal) 14%, var(--card));
+  color: var(--normal);
+}
+
+.admin-administradores-metric > div {
+  min-width: 0;
+}
+
+.admin-administradores-metric p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.admin-administradores-metric strong {
+  display: block;
+  margin-top: 0.18rem;
+  color: var(--tinta);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.admin-administradores-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(12.75rem, 1.35fr) repeat(2, minmax(8.5rem, 0.85fr)) minmax(9.25rem, 0.85fr)
+    minmax(8.5rem, 0.85fr) auto;
+  align-items: end;
+  gap: 0.45rem;
+  padding: 0.78rem;
+}
+
+.admin-administradores-filters label,
+.admin-administradores-dialog-form label {
+  display: grid;
+  min-width: 0;
+  gap: 0.32rem;
+  color: var(--tinta-suave);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.admin-administradores-filters select,
+.admin-administradores-dialog-form select,
+.admin-administradores-dialog-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.68rem;
+  background: var(--background);
+  padding: 0.58rem 0.65rem;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.admin-administradores-filters select,
+.admin-administradores-dialog-form select {
+  min-height: 2.62rem;
+}
+
+.admin-administradores-filters #admin-administradores-filter-assignment {
+  padding-inline: 0.2rem;
+  font-size: 0.75rem;
+}
+
+.admin-administradores-search > span:first-child {
+  color: var(--tinta-suave);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.admin-administradores-input-wrap {
+  display: flex;
+  min-height: 2.62rem;
+  align-items: center;
+  gap: 0.48rem;
+  border: 1px solid var(--border);
+  border-radius: 0.68rem;
+  background: var(--background);
+  padding: 0 0.62rem;
+  color: var(--tinta-suave);
+}
+
+.admin-administradores-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.45rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.admin-administradores-clear,
+.admin-administradores-pagination button,
+.admin-administradores-state button,
+.admin-administradores-technical button {
+  display: inline-flex;
+  min-height: 2.6rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.68rem;
+  background: var(--card);
+  padding: 0.52rem 0.7rem;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-administradores-clear:disabled,
+.admin-administradores-pagination button:disabled,
+.admin-administradores-dialog button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.admin-administradores-workspace {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1.05fr) minmax(24rem, 0.95fr);
+  align-items: start;
+  gap: 0.85rem;
+}
+
+.admin-administradores-list-panel,
+.admin-administradores-detail-panel,
+.admin-administradores-coverage-panel {
+  overflow: hidden;
+}
+
+.admin-administradores-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.95rem 1rem;
+}
+
+.admin-administradores-panel-heading h2,
+.admin-administradores-detail-section h3,
+.admin-administradores-activity-section h3,
+.admin-administradores-timeline-section h3,
+.admin-administradores-actions h3 {
+  margin: 0;
+  color: var(--tinta);
+  font-size: 0.98rem;
+  line-height: 1.3;
+}
+
+.admin-administradores-panel-heading p {
+  margin: 0.28rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.76rem;
+}
+
+.admin-administradores-list {
+  display: grid;
+  gap: 0.38rem;
+  margin: 0;
+  padding: 0.55rem;
+  list-style: none;
+}
+
+.admin-administradores-list-item {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  background: transparent;
+  padding: 0.62rem 0.68rem;
+  color: var(--tinta);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.admin-administradores-list-item:hover,
+.admin-administradores-list-item.is-selected {
+  border-color: color-mix(in srgb, var(--bosque) 42%, var(--border));
+  background: color-mix(in srgb, var(--bosque) 8%, var(--card));
+}
+
+.admin-administradores-list-avatar,
+.admin-administradores-detail-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bosque) 14%, var(--card));
+  color: var(--bosque);
+}
+
+.admin-administradores-list-avatar {
+  width: 2.45rem;
+  height: 2.45rem;
+}
+
+.admin-administradores-list-copy {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 0.2rem;
+}
+
+.admin-administradores-list-name,
+.admin-administradores-list-village {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-administradores-list-name {
+  color: var(--tinta);
+  font-size: 0.83rem;
+  font-weight: 760;
+}
+
+.admin-administradores-list-village {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--tinta-suave);
+  font-size: 0.71rem;
+}
+
+.admin-administradores-list-village svg {
+  flex: 0 0 auto;
+}
+
+.admin-administradores-list-date {
+  align-self: start;
+  color: var(--tinta-suave);
+  font-size: 0.67rem;
+  white-space: nowrap;
+}
+
+.admin-administradores-status,
+.admin-administradores-coverage-status {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.18rem 0.48rem;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.admin-administradores-status.is-activo,
+.admin-administradores-coverage-status.is-cubierta {
+  border-color: color-mix(in srgb, var(--normal) 42%, var(--border));
+  background: color-mix(in srgb, var(--normal) 12%, var(--card));
+  color: var(--normal);
+}
+
+.admin-administradores-status.is-suspendido,
+.admin-administradores-coverage-status.is-suspendida {
+  border-color: color-mix(in srgb, var(--atencion) 38%, var(--border));
+  background: color-mix(in srgb, var(--atencion) 12%, var(--card));
+  color: var(--atencion);
+}
+
+.admin-administradores-status.is-retirado,
+.admin-administradores-coverage-status.is-inconsistente {
+  border-color: color-mix(in srgb, var(--urgente) 38%, var(--border));
+  background: color-mix(in srgb, var(--urgente) 12%, var(--card));
+  color: var(--urgente);
+}
+
+.admin-administradores-coverage-status.is-vacante {
+  border-color: color-mix(in srgb, var(--muted) 75%, var(--border));
+  background: color-mix(in srgb, var(--muted) 45%, var(--card));
+  color: var(--tinta-suave);
+}
+
+.admin-administradores-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  border-top: 1px solid var(--border);
+  padding: 0.7rem 0.9rem;
+  color: var(--tinta-suave);
+  font-size: 0.69rem;
+}
+
+.admin-administradores-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-administradores-pagination button {
+  min-height: 2.2rem;
+  padding: 0.32rem 0.52rem;
+  font-size: 0.69rem;
+}
+
+.admin-administradores-pagination [aria-current="page"] {
+  color: var(--tinta);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.admin-administradores-detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.95rem;
+}
+
+.admin-administradores-detail-avatar {
+  width: 3rem;
+  height: 3rem;
+}
+
+.admin-administradores-detail-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-administradores-detail-kicker {
+  margin: 0 0 0.18rem;
+  color: var(--bosque);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-administradores-detail-title-wrap h2 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--tinta);
+  font-size: 1.08rem;
+  line-height: 1.25;
+}
+
+.admin-administradores-detail-title-wrap > p:last-child {
+  margin: 0.23rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.73rem;
+}
+
+.admin-administradores-detail-heading > .admin-administradores-status {
+  flex: 0 0 auto;
+}
+
+.admin-administradores-detail-section,
+.admin-administradores-activity-section,
+.admin-administradores-timeline-section {
+  border-bottom: 1px solid var(--border);
+  padding: 0.85rem 0.95rem;
+}
+
+.admin-administradores-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.72rem 0.85rem;
+  margin-top: 0.7rem;
+}
+
+.admin-administradores-detail-field {
+  min-width: 0;
+}
+
+.admin-administradores-detail-field dt {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  color: var(--tinta-suave);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.admin-administradores-detail-field dt svg {
+  flex: 0 0 auto;
+  color: var(--bosque);
+}
+
+.admin-administradores-detail-field dd {
+  overflow-wrap: anywhere;
+  margin: 0.23rem 0 0 1.18rem;
+  color: var(--tinta);
+  font-size: 0.75rem;
+  line-height: 1.38;
+}
+
+.admin-administradores-role-note,
+.admin-administradores-data-note,
+.admin-administradores-empty-inline {
+  margin: 0.55rem 0 0;
+  color: var(--tinta-suave);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.admin-administradores-review-note,
+.admin-administradores-blocked-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.65rem 0 0;
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--atencion) 12%, var(--card));
+  padding: 0.58rem 0.65rem;
+  color: var(--tinta);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.admin-administradores-review-note svg,
+.admin-administradores-blocked-note svg {
+  flex: 0 0 auto;
+  color: var(--atencion);
+}
+
+.admin-administradores-review-note[role="alert"],
+.admin-administradores-blocked-note[role="alert"] {
+  background: color-mix(in srgb, var(--urgente) 11%, var(--card));
+}
+
+.admin-administradores-review-note[role="alert"] svg,
+.admin-administradores-blocked-note[role="alert"] svg {
+  color: var(--urgente);
+}
+
+.admin-administradores-activity-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.65rem;
+}
+
+.admin-administradores-activity-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--muted) 17%, var(--card));
+  padding: 0.55rem;
+}
+
+.admin-administradores-activity-field span {
+  color: var(--tinta-suave);
+  font-size: 0.64rem;
+  line-height: 1.3;
+}
+
+.admin-administradores-activity-field strong {
+  overflow-wrap: anywhere;
+  color: var(--tinta);
+  font-size: 0.73rem;
+}
+
+.admin-administradores-timeline {
+  display: grid;
+  margin: 0.68rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-administradores-timeline li {
+  position: relative;
+  display: grid;
+  min-height: 2.75rem;
+  grid-template-columns: 1.45rem minmax(0, 1fr);
+  gap: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.admin-administradores-timeline li:not(:last-child)::after {
+  position: absolute;
+  top: 1.12rem;
+  bottom: 0;
+  left: 0.61rem;
+  width: 2px;
+  background: var(--border);
+  content: "";
+}
+
+.admin-administradores-timeline-marker {
+  z-index: 1;
+  display: grid;
+  width: 1.28rem;
+  height: 1.28rem;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--tinta-suave);
+}
+
+.admin-administradores-timeline li.is-enviada .admin-administradores-timeline-marker,
+.admin-administradores-timeline li.is-revision .admin-administradores-timeline-marker,
+.admin-administradores-timeline li.is-aprobada .admin-administradores-timeline-marker,
+.admin-administradores-timeline li.is-asignada .admin-administradores-timeline-marker,
+.admin-administradores-timeline li.is-reactivada .admin-administradores-timeline-marker {
+  border-color: var(--normal);
+  background: color-mix(in srgb, var(--normal) 15%, var(--card));
+  color: var(--normal);
+}
+
+.admin-administradores-timeline li.is-suspendida .admin-administradores-timeline-marker,
+.admin-administradores-timeline li.is-retirada .admin-administradores-timeline-marker {
+  border-color: var(--urgente);
+  background: color-mix(in srgb, var(--urgente) 13%, var(--card));
+  color: var(--urgente);
+}
+
+.admin-administradores-timeline li.is-reasignada .admin-administradores-timeline-marker {
+  border-color: var(--atencion);
+  color: var(--atencion);
+}
+
+.admin-administradores-timeline li > div {
+  display: grid;
+  align-content: start;
+  gap: 0.1rem;
+  padding-top: 0.02rem;
+}
+
+.admin-administradores-timeline strong {
+  color: var(--tinta);
+  font-size: 0.73rem;
+}
+
+.admin-administradores-timeline time,
+.admin-administradores-timeline p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.admin-administradores-technical {
+  margin: 0.75rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: 0.72rem;
+  background: color-mix(in srgb, var(--muted) 19%, var(--card));
+}
+
+.admin-administradores-technical summary {
+  min-height: 2.6rem;
+  padding: 0.7rem 0.78rem;
+  color: var(--tinta);
+  font-size: 0.75rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-administradores-technical > div {
+  display: grid;
+  gap: 0.3rem;
+  border-top: 1px solid var(--border);
+  padding: 0.68rem;
+}
+
+.admin-administradores-technical strong,
+.admin-administradores-technical p {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.69rem;
+  line-height: 1.4;
+}
+
+.admin-administradores-technical code {
+  display: block;
+  overflow-wrap: anywhere;
+  border-radius: 0.42rem;
+  background: var(--background);
+  padding: 0.5rem;
+  color: var(--tinta);
+  font-size: 0.71rem;
+}
+
+.admin-administradores-technical button {
+  justify-self: start;
+  min-height: 2.3rem;
+  margin-top: 0.1rem;
+}
+
+.admin-administradores-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--muted) 15%, var(--card));
+  padding: 0.8rem 0.95rem;
+}
+
+.admin-administradores-actions h3 {
+  width: 100%;
+  margin-bottom: 0.05rem;
+}
+
+.admin-administradores-action-secondary,
+.admin-administradores-action-assign,
+.admin-administradores-action-danger {
+  display: inline-flex;
+  min-height: 2.45rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--card);
+  padding: 0.48rem 0.65rem;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.73rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-administradores-action-assign {
+  border-color: color-mix(in srgb, var(--bosque) 35%, var(--border));
+  background: color-mix(in srgb, var(--bosque) 8%, var(--card));
+  color: var(--bosque);
+}
+
+.admin-administradores-action-danger {
+  border-color: color-mix(in srgb, var(--urgente) 35%, var(--border));
+  background: color-mix(in srgb, var(--urgente) 8%, var(--card));
+  color: var(--urgente);
+}
+
+.admin-administradores-action-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+.admin-administradores-actions .admin-administradores-blocked-note,
+.admin-administradores-actions .admin-administradores-data-note,
+.admin-administradores-actions .admin-administradores-empty-inline {
+  width: 100%;
+  margin-top: 0;
+}
+
+.admin-administradores-coverage-filters {
+  grid-template-columns: minmax(15rem, 1.7fr) minmax(12rem, 1fr) minmax(10rem, 0.8fr) auto;
+}
+
+.admin-administradores-coverage-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-administradores-coverage-item {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(10rem, 0.8fr) minmax(0, 1.4fr) minmax(9rem, auto);
+  align-items: center;
+  gap: 0.8rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.8rem 1rem;
+}
+
+.admin-administradores-coverage-item:last-child {
+  border-bottom: 0;
+}
+
+.admin-administradores-coverage-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.admin-administradores-coverage-icon {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.72rem;
+  background: color-mix(in srgb, var(--bosque) 10%, var(--card));
+  color: var(--bosque);
+}
+
+.admin-administradores-coverage-copy {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+  gap: 0.3rem;
+}
+
+.admin-administradores-coverage-copy h3 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--tinta);
+  font-size: 0.82rem;
+}
+
+.admin-administradores-coverage-details {
+  display: grid;
+  min-width: 0;
+  gap: 0.32rem;
+}
+
+.admin-administradores-coverage-person {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.admin-administradores-coverage-person > span {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-administradores-coverage-person small {
+  width: 100%;
+  color: var(--tinta-suave);
+  font-size: 0.63rem;
+}
+
+.admin-administradores-coverage-person strong {
+  overflow: hidden;
+  color: var(--tinta);
+  font-size: 0.73rem;
+  text-overflow: ellipsis;
+}
+
+.admin-administradores-coverage-person button {
+  min-height: 2rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--card);
+  padding: 0.3rem 0.48rem;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.64rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-administradores-coverage-note,
+.admin-administradores-pending-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.68rem;
+  line-height: 1.38;
+}
+
+.admin-administradores-coverage-note.is-alert {
+  color: var(--urgente);
+}
+
+.admin-administradores-coverage-note.is-alert svg {
+  flex: 0 0 auto;
+}
+
+.admin-administradores-coverage-anomalies {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--urgente) 32%, var(--border));
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--urgente) 5%, var(--card));
+  padding: 0.75rem 0.85rem;
+  color: var(--tinta);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.admin-administradores-coverage-anomalies > p {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--urgente);
+  font-weight: 700;
+}
+
+.admin-administradores-coverage-anomalies > p svg {
+  flex: 0 0 auto;
+}
+
+.admin-administradores-coverage-anomalies ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-administradores-pending-note {
+  color: var(--atencion);
+}
+
+.admin-administradores-coverage-effective {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  color: var(--tinta-suave);
+  font-size: 0.68rem;
+  font-weight: 750;
+  text-align: right;
+}
+
+.admin-administradores-coverage-item.is-cubierta .admin-administradores-coverage-effective {
+  color: var(--normal);
+}
+
+.admin-administradores-coverage-item.is-inconsistente .admin-administradores-coverage-effective {
+  color: var(--urgente);
+}
+
+.admin-administradores-state {
+  display: grid;
+  min-height: 13rem;
+  justify-items: center;
+  align-content: center;
+  gap: 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 0.95rem;
+  background: var(--card);
+  padding: 1.4rem;
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+.admin-administradores-state h2,
+.admin-administradores-state p {
+  margin: 0;
+}
+
+.admin-administradores-state h2 {
+  color: var(--tinta);
+  font-size: 1.02rem;
+}
+
+.admin-administradores-state p {
+  max-width: 38rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.admin-administradores-state.is-error > svg {
+  color: var(--urgente);
+}
+
+.admin-administradores-spinner {
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 3px solid var(--border);
+  border-top-color: var(--bosque);
+  border-radius: 50%;
+  animation: admin-administradores-spin 0.8s linear infinite;
+}
+
+@keyframes admin-administradores-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.admin-administradores-dialog {
+  width: calc(100vw - 2rem);
+  max-width: 34rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 1.15rem;
+  color: var(--tinta);
+}
+
+.admin-administradores-dialog-header {
+  gap: 0.5rem;
+  padding-right: 1.5rem;
+  text-align: left;
+}
+
+.admin-administradores-dialog-header h2 {
+  color: var(--tinta);
+  line-height: 1.3;
+}
+
+.admin-administradores-dialog-header p {
+  color: var(--tinta-suave);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.admin-administradores-dialog-form {
+  display: grid;
+  gap: 0.68rem;
+}
+
+.admin-administradores-dialog-person {
+  margin: 0;
+  color: var(--tinta);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+.admin-administradores-dialog-form select,
+.admin-administradores-dialog-form textarea {
+  font-size: 0.84rem;
+}
+
+.admin-administradores-dialog-form textarea {
+  min-height: 6rem;
+  padding: 0.62rem 0.68rem;
+  resize: vertical;
+}
+
+.admin-administradores-dialog-footer {
+  gap: 0.5rem;
+  margin-top: 0.1rem;
+}
+
+.admin-administradores-dialog-cancel,
+.admin-administradores-dialog-confirm {
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 0.68rem;
+  background: var(--card);
+  padding: 0.55rem 0.78rem;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-administradores-dialog-confirm {
+  border-color: var(--bosque);
+  background: var(--bosque);
+  color: var(--primary-foreground);
+}
+
+.admin-administradores-dialog-confirm.is-danger {
+  border-color: var(--urgente);
+  background: var(--urgente);
+  color: var(--destructive-foreground);
+}
+
+.admin-administradores :is(button, input, select, textarea, summary):focus-visible,
+.admin-administradores-dialog :is(button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.admin-administradores-dialog :is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+  opacity: 0.54;
+}
+
+@media (max-width: 1360px) {
+  .admin-administradores-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-administradores-search {
+    grid-column: span 2;
+  }
+
+  .admin-administradores-clear {
+    justify-self: end;
+  }
+}
+
+@media (max-width: 1050px) {
+  .admin-administradores-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .admin-administradores-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-administradores-coverage-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .admin-administradores-coverage-effective {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-administradores {
+    gap: 0.72rem;
+  }
+
+  .admin-administradores-heading {
+    align-items: flex-start;
+    gap: 0.65rem;
+  }
+
+  .admin-administradores-heading-icon {
+    width: 2.55rem;
+    height: 2.55rem;
+    border-radius: 0.8rem;
+  }
+
+  .admin-administradores-heading h1 {
+    font-size: 1.48rem;
+  }
+
+  .admin-administradores-heading p {
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+  }
+
+  .admin-administradores-demo-banner {
+    padding: 0.62rem 0.7rem;
+  }
+
+  .admin-administradores-demo-banner p {
+    font-size: 0.75rem;
+  }
+
+  .admin-administradores-tabs {
+    gap: 0.1rem;
+  }
+
+  .admin-administradores-tabs button {
+    min-height: 2.65rem;
+    flex: 1;
+    gap: 0.35rem;
+    padding: 0.52rem 0.3rem;
+    font-size: 0.73rem;
+  }
+
+  .admin-administradores-metrics {
+    gap: 0.48rem;
+  }
+
+  .admin-administradores-metric {
+    min-height: 4.15rem;
+    gap: 0.5rem;
+    padding: 0.6rem;
+  }
+
+  .admin-administradores-metric-icon {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+
+  .admin-administradores-metric p {
+    font-size: 0.66rem;
+  }
+
+  .admin-administradores-metric strong {
+    font-size: 1.15rem;
+  }
+
+  .admin-administradores-filters,
+  .admin-administradores-coverage-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    padding: 0.65rem;
+  }
+
+  .admin-administradores-search,
+  .admin-administradores-clear {
+    grid-column: 1 / -1;
+  }
+
+  .admin-administradores-clear {
+    width: 100%;
+  }
+
+  .admin-administradores-list-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.52rem;
+    padding: 0.62rem 0.55rem;
+  }
+
+  .admin-administradores-list-date {
+    grid-column: 2;
+    margin-top: -0.3rem;
+  }
+
+  .admin-administradores-detail-heading {
+    flex-wrap: wrap;
+    padding: 0.78rem;
+  }
+
+  .admin-administradores-detail-heading > .admin-administradores-status {
+    margin-left: 3.7rem;
+  }
+
+  .admin-administradores-detail-section,
+  .admin-administradores-activity-section,
+  .admin-administradores-timeline-section {
+    padding: 0.75rem 0.78rem;
+  }
+
+  .admin-administradores-contact-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.62rem;
+  }
+
+  .admin-administradores-activity-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-administradores-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-administradores-pagination > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .admin-administradores-actions {
+    padding: 0.72rem 0.78rem;
+  }
+
+  .admin-administradores-action-secondary,
+  .admin-administradores-action-assign,
+  .admin-administradores-action-danger {
+    flex: 1 1 auto;
+  }
+
+  .admin-administradores-dialog {
+    max-height: calc(100dvh - 1.25rem);
+    overflow-y: auto;
+    padding: 0.95rem;
+  }
+
+  .admin-administradores-dialog-footer {
+    width: 100%;
+  }
+
+  .admin-administradores-dialog-footer > button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-administradores-spinner {
+    animation-duration: 2s;
+  }
+
+  .admin-administradores-list-item {
+    transition: none;
+  }
+}

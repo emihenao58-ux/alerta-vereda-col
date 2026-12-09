@@ -150,9 +150,9 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
               >
                 <li>
                   <Link
-                    to="/admin/jac-superadmin"
-                    hash="administradores"
+                    to="/admin/administradores"
                     className="admin-sidebar-subitem"
+                    activeOptions={{ exact: true }}
                     activeProps={{
                       className: "admin-sidebar-subitem admin-sidebar-subitem-active",
                     }}
@@ -164,9 +164,9 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
                 </li>
                 <li>
                   <Link
-                    to="/admin/jac-superadmin"
-                    hash="solicitudes"
+                    to="/admin/solicitudes"
                     className="admin-sidebar-subitem"
+                    activeOptions={{ exact: true }}
                     activeProps={{
                       className: "admin-sidebar-subitem admin-sidebar-subitem-active",
                     }}

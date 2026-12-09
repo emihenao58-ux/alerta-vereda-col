@@ -52,8 +52,7 @@ function EnlaceDeNotificacion({ notificacion, leida, onAbrir }: EnlaceDeNotifica
   if (notificacion.tipo === "solicitud") {
     return (
       <Link
-        to="/admin/jac-superadmin"
-        hash="solicitudes"
+        to="/admin/solicitudes"
         className="superadmin-notification-card-link"
         aria-label={etiquetaAccesible}
         onClick={onAbrir}

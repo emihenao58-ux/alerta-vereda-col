@@ -2,11 +2,13 @@
   "routes": [
     { "path": "/", "title": "Inicio" },
     { "path": "/admin", "title": "Espacios administrativos" },
+    { "path": "/admin/administradores", "title": "Administradores de vereda" },
     { "path": "/admin/configuracion", "title": "Configuración" },
     { "path": "/admin/gestion", "title": "Centro de Gestión" },
     { "path": "/admin/gestion/reportar", "title": "Reportar Superadmin" },
     { "path": "/admin/jac", "title": "Panel JAC" },
     { "path": "/admin/jac-superadmin", "title": "Panel JAC Superadmin" },
+    { "path": "/admin/solicitudes", "title": "Solicitudes de administradores" },
     { "path": "/acceso-administrativo", "title": "Acceso administrativo" },
     { "path": "/acerca-de", "title": "Acerca de AlertaVereda" },
     { "path": "/auth", "title": "Acceso" },
